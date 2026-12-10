@@ -1,0 +1,12 @@
+ALTER TABLE "Player" ADD COLUMN "isLocal" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Player" ADD COLUMN "address" TEXT;
+ALTER TABLE "Player" ADD COLUMN "city" TEXT;
+ALTER TABLE "Player" ADD COLUMN "state" TEXT;
+ALTER TABLE "Player" ADD COLUMN "postalCode" TEXT;
+ALTER TABLE "Player" ADD COLUMN "country" TEXT;
+ALTER TABLE "Player" ADD COLUMN "dateOfBirth" DATETIME;
+ALTER TABLE "Player" ADD COLUMN "gender" TEXT;
+ALTER TABLE "Player" ADD COLUMN "primaryPhone" TEXT;
+ALTER TABLE "Player" ADD COLUMN "secondaryPhone" TEXT;
+ALTER TABLE "Player" ADD COLUMN "primaryEmail" TEXT;
+ALTER TABLE "Player" ADD COLUMN "secondaryEmail" TEXT;

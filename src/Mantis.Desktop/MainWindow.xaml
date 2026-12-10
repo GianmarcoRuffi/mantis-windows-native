@@ -1,0 +1,102 @@
+<Window x:Class="Mantis.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Mantis Windows Native" Width="1050" Height="700" MinWidth="780" MinHeight="525"
+        WindowStartupLocation="CenterScreen" Language="it-IT" Loaded="LoadProfile">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="11,5" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+        <Style TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="SelectionMode" Value="Single" />
+            <Setter Property="SelectionUnit" Value="FullRow" />
+            <Setter Property="CanUserAddRows" Value="False" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+        <StatusBar DockPanel.Dock="Bottom">
+            <TextBlock x:Name="StateLabel" Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </StatusBar>
+        <Grid Margin="20" IsEnabled="{Binding Ready}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <WrapPanel>
+                <Button Click="NewArchive">_Nuovo archivio</Button>
+                <Button x:Name="ImportButton" Click="ImportArchive">_Importa copia…</Button>
+                <Button Click="OpenArchive">_Apri copia nativa…</Button>
+                <Button x:Name="ExportButton" Click="ExportArchive" IsEnabled="{Binding HasArchive}">_Esporta backup…</Button>
+                <Button Click="OpenPlayers" IsEnabled="{Binding HasArchive}">_Giocatori</Button>
+                <Button Click="OpenRating">Classifica _generale</Button>
+                <Button Click="OpenTimer">_Timer</Button>
+            </WrapPanel>
+            <TextBlock Grid.Row="1" Margin="0,10,0,14" Text="{Binding ArchiveLabel}"
+                       Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}" />
+            <Grid Grid.Row="2" IsEnabled="{Binding HasArchive}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="235" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <DockPanel Margin="0,0,16,0">
+                    <WrapPanel DockPanel.Dock="Top">
+                        <Button Click="NewTournament" Margin="0,0,0,5">Nuovo _torneo</Button>
+                        <Button Click="CatalogMenu" Margin="0,0,0,5">_Catalogo</Button>
+                    </WrapPanel>
+                    <Label DockPanel.Dock="Top" Target="{Binding ElementName=TournamentList}" FontWeight="SemiBold"
+                           Padding="0,0,0,8">Torne_i</Label>
+                    <ListBox x:Name="TournamentList" ItemsSource="{Binding Tournaments}" DisplayMemberPath="Name"
+                             SelectionChanged="OpenTournament" />
+                </DockPanel>
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="2*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="3*" />
+                    </Grid.RowDefinitions>
+                    <DockPanel Margin="0,0,0,8">
+                        <WrapPanel DockPanel.Dock="Right">
+                            <Button Click="ViewRound" IsEnabled="{Binding HasTournament}">Turno…</Button>
+                            <Button Click="ManageTournament" IsEnabled="{Binding HasTournament}">_Gestisci torneo</Button>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding RoundLabel}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <DataGrid x:Name="MatchesGrid" Grid.Row="1" ItemsSource="{Binding Matches}" SelectedItem="{Binding SelectedMatch}"
+                              AutomationProperties.Name="Incontri del turno">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Tavolo" Binding="{Binding Table}" Width="60" />
+                            <DataGridTextColumn Header="Giocatore 1" Binding="{Binding Player1}" Width="*" />
+                            <DataGridTextColumn Header="Giocatore 2" Binding="{Binding Player2}" Width="*" />
+                            <DataGridTextColumn Header="Risultato" Binding="{Binding Result}" Width="120" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <WrapPanel Grid.Row="2" Margin="0,8,0,12">
+                        <Button Click="SaveFirstWinner" IsEnabled="{Binding CanRecord}" AutomationProperties.Name="Registra vittoria del giocatore 1">_1 vince</Button>
+                        <Button x:Name="SecondWinnerButton" Click="SaveSecondWinner" IsEnabled="{Binding CanRecord}" AutomationProperties.Name="Registra vittoria del giocatore 2">_2 vince</Button>
+                        <Button Click="CorrectMatch" IsEnabled="{Binding CanCorrect}">Correggi…</Button>
+                        <Button Click="PrintMatches" IsEnabled="{Binding HasTournament}">PDF abbinamenti</Button>
+                        <Button Click="PrintStandings" IsEnabled="{Binding HasTournament}">PDF classifica</Button>
+                    </WrapPanel>
+                    <TextBlock Grid.Row="3" Text="{Binding StandingsLabel}" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <DataGrid x:Name="StandingsGrid" Grid.Row="4" ItemsSource="{Binding Standings}" AutomationProperties.Name="Classifica Swiss">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Pos." Binding="{Binding Rank}" Width="50" />
+                            <DataGridTextColumn Header="Giocatore" Binding="{Binding Player}" Width="*" />
+                            <DataGridTextColumn Header="Punti" Binding="{Binding MatchPoints}" Width="65" />
+                            <DataGridTextColumn Header="T1" Binding="{Binding Tiebreaker1}" Width="55" />
+                            <DataGridTextColumn Header="T2" Binding="{Binding Tiebreaker2}" Width="55" />
+                            <DataGridTextColumn Header="T3" Binding="{Binding Tiebreaker3}" Width="55" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>

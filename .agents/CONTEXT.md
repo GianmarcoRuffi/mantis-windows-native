@@ -27,17 +27,15 @@ compatibilità del database sono requisiti centrali di qualsiasi migrazione.
 I riferimenti tecnici e le evidenze sono raccolti in
 [docs/studio-windows-nativo.md](../docs/studio-windows-nativo.md).
 
-## Decisioni e questioni aperte
+## Implementazione e verifiche
 
-- È stata scelta la direzione di esplorare una vera UI nativa senza WebView.
-- Lo studio raccomanda di misurare prima la versione corrente su Windows e di
-  valutare un prototipo WPF che mantenga inizialmente il backend Node/Next.
-- WPF è una candidata per un prototipo, non una scelta definitiva approvata.
-- È ancora da decidere se mantenere un backend locale Node/Next o migrare anche
-  servizi, accesso SQLite e migrazioni a .NET.
-- Non esiste ancora una baseline Windows verificata per RAM o tempi di avvio:
-  l'analisi preliminare è stata svolta su Linux.
-
-Prima di fare cambiamenti che impegnano il progetto a una delle architetture
-aperte, descrivere le conseguenze per offline, migrazioni SQLite, PDF, timer,
-classifica e memoria e chiedere conferma.
+- Il [piano](../docs/PLAN.md) usa WPF e .NET 10. Lo studio preliminare
+  documenta anche l’ipotesi con backend Node/Next.
+- La soluzione separa dominio e persistenza da WPF. I flussi locali
+  usano SQLite nello stesso processo. Il client rating usa HttpClient
+  e la credenziale resta protetta con DPAPI nel profilo Windows.
+- Le migrazioni 2.0.6 sono incorporate con i relativi checksum. Import
+  ed export operano su copie verificate.
+- Il [benchmark Windows 11](../docs/benchmark-windows11.md) riguarda il
+  prototipo Swiss e conserva i dati grezzi. Per il pacchetto esteso
+  seguire il collaudo di installazione su entrambi i sistemi del piano.

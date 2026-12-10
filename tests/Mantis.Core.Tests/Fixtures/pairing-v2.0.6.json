@@ -1,0 +1,372 @@
+{
+  "reference": {
+    "repository": "mantis-clone",
+    "tag": "v2.0.6",
+    "commit": "fa06701f11cd316196543e00540b19acb72beaf4",
+    "files": ["src/lib/swiss-pairing.ts", "src/lib/manual-pairing.ts", "src/lib/tournament-rules.ts"],
+    "description": "Dati sintetici. Le estrazioni sono elencate nell’ordine in cui l’implementazione di riferimento le consuma."
+  },
+  "swiss": [
+    {
+      "name": "first-round-sequential-draws",
+      "description": "Primo turno con estrazioni consecutive e ordinamento del tavolo per cognome, nome e ID.",
+      "roundNumber": 1,
+      "standings": [
+        {"playerId": "a", "matchPoints": 0, "history": [], "firstName": "Beta", "lastName": "Gruppo"},
+        {"playerId": "b", "matchPoints": 0, "history": [], "firstName": "Alfa", "lastName": "Gruppo"},
+        {"playerId": "c", "matchPoints": 0, "history": [], "firstName": "Alfa", "lastName": "Gruppo"},
+        {"playerId": "d", "matchPoints": 0, "history": [], "firstName": "Alfa", "lastName": "Gruppo"},
+        {"playerId": "e", "matchPoints": 0, "history": [], "firstName": "Alfa", "lastName": "Gruppo"},
+        {"playerId": "f", "matchPoints": 0, "history": [], "firstName": "Alfa", "lastName": "Ultima"}
+      ],
+      "draws": [0.72, 0.24, 0.96, 0.51, 0.02, 0.86, 0.41, 0.17, 0.63],
+      "expected": {
+        "pairings": [
+          {"player1Id": "c", "player2Id": "e", "isBye": false},
+          {"player1Id": "b", "player2Id": "f", "isBye": false},
+          {"player1Id": "d", "player2Id": "a", "isBye": false}
+        ],
+        "method": "standard",
+        "requiresRepair": false
+      }
+    },
+    {
+      "name": "first-round-odd-with-drop",
+      "description": "Il ritirato partecipa al sorteggio iniziale. I cinque attivi occupano due tavoli e un BYE.",
+      "roundNumber": 1,
+      "standings": [
+        {"playerId": "a", "matchPoints": 0, "history": [], "dropped": false},
+        {"playerId": "b", "matchPoints": 0, "history": [], "dropped": false},
+        {"playerId": "c", "matchPoints": 0, "history": [], "dropped": false},
+        {"playerId": "d", "matchPoints": 0, "history": [], "dropped": true},
+        {"playerId": "e", "matchPoints": 0, "history": [], "dropped": false},
+        {"playerId": "f", "matchPoints": 0, "history": [], "dropped": false}
+      ],
+      "draws": [0.72, 0.24, 0.96, 0.51, 0.02, 0.86, 0.41, 0.17],
+      "expected": {
+        "pairings": [
+          {"player1Id": "e", "player2Id": "f", "isBye": false},
+          {"player1Id": "b", "player2Id": "c", "isBye": false},
+          {"player1Id": "a", "player2Id": null, "isBye": true}
+        ],
+        "method": "standard",
+        "requiresRepair": false
+      }
+    },
+    {
+      "name": "avoid-second-bye-by-swap",
+      "description": "Lo scambio allo stesso punteggio sposta il BYE da chi lo aveva già ricevuto.",
+      "roundNumber": 3,
+      "standings": [
+        {"playerId": "a", "matchPoints": 0, "history": []},
+        {"playerId": "b", "matchPoints": 0, "history": []},
+        {"playerId": "c", "matchPoints": 0, "history": ["BYE"]}
+      ],
+      "draws": [0, 0, 0, 0, 0],
+      "expected": {
+        "pairings": [{"player1Id": "c", "player2Id": "b", "isBye": false}, {"player1Id": "a", "player2Id": null, "isBye": true}],
+        "method": "standard",
+        "requiresRepair": false
+      }
+    },
+    {
+      "name": "avoid-rematch-by-swap",
+      "description": "Lo scambio di un incontro già formato evita una rivincita e conserva l’ordine dei tavoli.",
+      "roundNumber": 2,
+      "standings": [
+        {"playerId": "a", "matchPoints": 0, "history": []},
+        {"playerId": "b", "matchPoints": 0, "history": []},
+        {"playerId": "c", "matchPoints": 0, "history": ["d"]},
+        {"playerId": "d", "matchPoints": 0, "history": ["c"]}
+      ],
+      "draws": [0, 0, 0, 0, 0, 0, 0],
+      "expected": {
+        "pairings": [{"player1Id": "c", "player2Id": "b", "isBye": false}, {"player1Id": "a", "player2Id": "d", "isBye": false}],
+        "method": "standard",
+        "requiresRepair": false
+      }
+    },
+    {
+      "name": "float-between-point-groups",
+      "description": "I singleton consumano un’estrazione. Il giocatore senza avversario a pari punti scende di fascia.",
+      "roundNumber": 3,
+      "standings": [
+        {"playerId": "a", "matchPoints": 3, "history": []},
+        {"playerId": "b", "matchPoints": 2, "history": []},
+        {"playerId": "c", "matchPoints": 2, "history": []},
+        {"playerId": "d", "matchPoints": 0, "history": []},
+        {"playerId": "e", "matchPoints": 0, "history": []},
+        {"playerId": "f", "matchPoints": 2, "history": []}
+      ],
+      "draws": [0.72, 0.24, 0.96, 0.51, 0.02, 0.86, 0.41, 0.17, 0.63],
+      "expected": {
+        "pairings": [
+          {"player1Id": "a", "player2Id": "f", "isBye": false},
+          {"player1Id": "b", "player2Id": "c", "isBye": false},
+          {"player1Id": "d", "player2Id": "e", "isBye": false}
+        ],
+        "method": "standard",
+        "requiresRepair": false
+      }
+    },
+    {
+      "name": "recursive-without-rematch",
+      "description": "Il metodo standard si blocca. Il backtracking trova una combinazione senza rivincite.",
+      "roundNumber": 6,
+      "standings": [
+        {"playerId": "a", "matchPoints": 0, "history": ["b", "c", "f"]},
+        {"playerId": "b", "matchPoints": 0, "history": ["a", "d", "e"]},
+        {"playerId": "c", "matchPoints": 0, "history": ["a", "d", "f"]},
+        {"playerId": "d", "matchPoints": 0, "history": ["b", "c", "e", "f"]},
+        {"playerId": "e", "matchPoints": 0, "history": ["b", "d", "f"]},
+        {"playerId": "f", "matchPoints": 0, "history": ["a", "c", "d", "e"]}
+      ],
+      "draws": [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "expected": {
+        "pairings": [
+          {"player1Id": "a", "player2Id": "d", "isBye": false},
+          {"player1Id": "b", "player2Id": "f", "isBye": false},
+          {"player1Id": "c", "player2Id": "e", "isBye": false}
+        ],
+        "method": "recursive",
+        "requiresRepair": false
+      }
+    },
+    {
+      "name": "forced-rematches-require-repair",
+      "description": "Tutti si sono già incontrati. Il piano include ogni giocatore e segnala le rivincite.",
+      "roundNumber": 4,
+      "standings": [
+        {"playerId": "a", "matchPoints": 0, "history": ["b", "c", "d"]},
+        {"playerId": "b", "matchPoints": 0, "history": ["a", "c", "d"]},
+        {"playerId": "c", "matchPoints": 0, "history": ["a", "b", "d"]},
+        {"playerId": "d", "matchPoints": 0, "history": ["a", "b", "c"]}
+      ],
+      "draws": [0, 0, 0, 0],
+      "expected": {
+        "pairings": [{"player1Id": "a", "player2Id": "b", "isBye": false}, {"player1Id": "c", "player2Id": "d", "isBye": false}],
+        "method": "forced",
+        "requiresRepair": true
+      }
+    }
+  ],
+  "manual": [
+    {
+      "name": "manual-split-after-forced-rematches",
+      "description": "Un abbinamento rifatto e due posti senza avversario conservano tutti i giocatori del turno.",
+      "matches": [
+        {
+          "player1Id": "c",
+          "player2Id": "d",
+          "isBye": false,
+          "id": "m2",
+          "roundNumber": 4,
+          "tableNumber": 2,
+          "isManual": false,
+          "result": "PENDING",
+          "gamesWon1": 0,
+          "gamesWon2": 0
+        },
+        {
+          "player1Id": "a",
+          "player2Id": "b",
+          "isBye": false,
+          "id": "m1",
+          "roundNumber": 4,
+          "tableNumber": 1,
+          "isManual": false,
+          "result": "PENDING",
+          "gamesWon1": 0,
+          "gamesWon2": 0
+        }
+      ],
+      "state": {
+        "progress": "ACTIVE",
+        "currentRound": 4,
+        "enrollments": [
+          {"playerId": "d", "dropped": false, "droppedRound": null},
+          {"playerId": "c", "dropped": false, "droppedRound": null},
+          {"playerId": "b", "dropped": false, "droppedRound": null},
+          {"playerId": "a", "dropped": false, "droppedRound": null}
+        ]
+      },
+      "draft": [
+        {"tableNumber": 1, "player1Id": "a", "player2Id": "c", "isBye": false},
+        {"tableNumber": null, "player1Id": "b", "player2Id": null, "isBye": false},
+        {"tableNumber": null, "player1Id": "d", "player2Id": null, "isBye": false}
+      ],
+      "expected": {
+        "valid": true,
+        "fingerprint": "{\"state\":{\"progress\":\"ACTIVE\",\"currentRound\":4,\"enrollments\":[[\"a\",false,null],[\"b\",false,null],[\"c\",false,null],[\"d\",false,null]]},\"matches\":[[\"m1\",4,1,\"a\",\"b\",false,false,\"PENDING\",0,0],[\"m2\",4,2,\"c\",\"d\",false,false,\"PENDING\",0,0]]}"
+      }
+    },
+    {
+      "name": "manual-rejects-duplicate-player",
+      "description": "La bozza non può rimpiazzare un giocatore con un altro già presente.",
+      "matches": [
+        {
+          "player1Id": "c",
+          "player2Id": "d",
+          "isBye": false,
+          "id": "m2",
+          "roundNumber": 4,
+          "tableNumber": 2,
+          "isManual": false,
+          "result": "PENDING",
+          "gamesWon1": 0,
+          "gamesWon2": 0
+        },
+        {
+          "player1Id": "a",
+          "player2Id": "b",
+          "isBye": false,
+          "id": "m1",
+          "roundNumber": 4,
+          "tableNumber": 1,
+          "isManual": false,
+          "result": "PENDING",
+          "gamesWon1": 0,
+          "gamesWon2": 0
+        }
+      ],
+      "state": {
+        "progress": "ACTIVE",
+        "currentRound": 4,
+        "enrollments": [
+          {"playerId": "d", "dropped": false, "droppedRound": null},
+          {"playerId": "c", "dropped": false, "droppedRound": null},
+          {"playerId": "b", "dropped": false, "droppedRound": null},
+          {"playerId": "a", "dropped": false, "droppedRound": null}
+        ]
+      },
+      "draft": [
+        {"tableNumber": 1, "player1Id": "a", "player2Id": "c", "isBye": false},
+        {"tableNumber": null, "player1Id": "b", "player2Id": null, "isBye": false},
+        {"tableNumber": null, "player1Id": "a", "player2Id": null, "isBye": false}
+      ],
+      "expected": {
+        "valid": false,
+        "fingerprint": "{\"state\":{\"progress\":\"ACTIVE\",\"currentRound\":4,\"enrollments\":[[\"a\",false,null],[\"b\",false,null],[\"c\",false,null],[\"d\",false,null]]},\"matches\":[[\"m1\",4,1,\"a\",\"b\",false,false,\"PENDING\",0,0],[\"m2\",4,2,\"c\",\"d\",false,false,\"PENDING\",0,0]]}"
+      }
+    },
+    {
+      "name": "manual-rejects-reusing-changed-match-id",
+      "description": "Un incontro cambiato non può conservare l’identità di un incontro precedente.",
+      "matches": [
+        {
+          "player1Id": "c",
+          "player2Id": "d",
+          "isBye": false,
+          "id": "m2",
+          "roundNumber": 4,
+          "tableNumber": 2,
+          "isManual": false,
+          "result": "PENDING",
+          "gamesWon1": 0,
+          "gamesWon2": 0
+        },
+        {
+          "player1Id": "a",
+          "player2Id": "b",
+          "isBye": false,
+          "id": "m1",
+          "roundNumber": 4,
+          "tableNumber": 1,
+          "isManual": false,
+          "result": "PENDING",
+          "gamesWon1": 0,
+          "gamesWon2": 0
+        }
+      ],
+      "state": {
+        "progress": "ACTIVE",
+        "currentRound": 4,
+        "enrollments": [
+          {"playerId": "d", "dropped": false, "droppedRound": null},
+          {"playerId": "c", "dropped": false, "droppedRound": null},
+          {"playerId": "b", "dropped": false, "droppedRound": null},
+          {"playerId": "a", "dropped": false, "droppedRound": null}
+        ]
+      },
+      "draft": [
+        {"tableNumber": 1, "player1Id": "a", "player2Id": "c", "isBye": false, "id": "m1"},
+        {"tableNumber": null, "player1Id": "b", "player2Id": null, "isBye": false},
+        {"tableNumber": null, "player1Id": "d", "player2Id": null, "isBye": false}
+      ],
+      "expected": {
+        "valid": false,
+        "fingerprint": "{\"state\":{\"progress\":\"ACTIVE\",\"currentRound\":4,\"enrollments\":[[\"a\",false,null],[\"b\",false,null],[\"c\",false,null],[\"d\",false,null]]},\"matches\":[[\"m1\",4,1,\"a\",\"b\",false,false,\"PENDING\",0,0],[\"m2\",4,2,\"c\",\"d\",false,false,\"PENDING\",0,0]]}"
+      }
+    }
+  ],
+  "elimination": [
+    {
+      "name": "first-round-shuffle-and-byes",
+      "description": "Cinque iscritti attivi sorteggiati con Fisher–Yates e tre BYE per riempire il tabellone da otto.",
+      "tournament": {
+        "currentRound": 0,
+        "enrollments": [
+          {"playerId": "a", "dropped": false},
+          {"playerId": "b", "dropped": false},
+          {"playerId": "c", "dropped": false},
+          {"playerId": "d", "dropped": false},
+          {"playerId": "e", "dropped": false},
+          {"playerId": "f", "dropped": true}
+        ],
+        "matches": []
+      },
+      "draws": [0.72, 0.24, 0.96, 0.51],
+      "expected": {
+        "entrants": ["a", "b", "c", "d", "e"],
+        "roundCount": 3,
+        "pairings": [
+          {"player1Id": "e", "player2Id": null, "isBye": true},
+          {"player1Id": "b", "player2Id": null, "isBye": true},
+          {"player1Id": "c", "player2Id": null, "isBye": true},
+          {"player1Id": "a", "player2Id": "d", "isBye": false}
+        ]
+      }
+    },
+    {
+      "name": "second-round-from-table-winners",
+      "description": "I vincitori avanzano in ordine di tavolo anche se gli incontri sono forniti al contrario.",
+      "tournament": {
+        "currentRound": 1,
+        "enrollments": [
+          {"playerId": "a", "dropped": false},
+          {"playerId": "b", "dropped": false},
+          {"playerId": "c", "dropped": false},
+          {"playerId": "d", "dropped": false},
+          {"playerId": "e", "dropped": false},
+          {"playerId": "f", "dropped": true}
+        ],
+        "matches": [
+          {"player1Id": "a", "player2Id": "d", "isBye": false, "tableNumber": 4, "roundNumber": 1, "result": "P2_WIN"},
+          {"player1Id": "c", "player2Id": null, "isBye": true, "tableNumber": 3, "roundNumber": 1, "result": "P1_WIN"},
+          {"player1Id": "b", "player2Id": null, "isBye": true, "tableNumber": 2, "roundNumber": 1, "result": "P1_WIN"},
+          {"player1Id": "e", "player2Id": null, "isBye": true, "tableNumber": 1, "roundNumber": 1, "result": "P1_WIN"}
+        ]
+      },
+      "draws": [],
+      "expected": {
+        "entrants": ["e", "b", "c", "d"],
+        "roundCount": 3,
+        "pairings": [{"player1Id": "e", "player2Id": "b", "isBye": false}, {"player1Id": "c", "player2Id": "d", "isBye": false}]
+      }
+    }
+  ],
+  "top8": [
+    {
+      "name": "seeded-bracket-with-upsets",
+      "description": "Quarti ordinati per seed con avanzamento dai tavoli adiacenti e vincitori fuori ordine di seed.",
+      "seededPlayerIds": ["h", "g", "f", "e", "d", "c", "b", "a"],
+      "quarterfinalWinners": ["a", "e", "b", "f"],
+      "semifinalWinners": ["e", "b"],
+      "expected": {
+        "quarterfinals": [["h", "a"], ["e", "d"], ["g", "b"], ["f", "c"]],
+        "semifinals": [["a", "e"], ["b", "f"]],
+        "final": [["e", "b"]]
+      }
+    }
+  ]
+}

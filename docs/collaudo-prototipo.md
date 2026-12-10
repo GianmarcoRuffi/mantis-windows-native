@@ -1,0 +1,108 @@
+# Collaudo del prototipo
+
+## Fixture e interscambio SQLite
+
+Usare un checkout pulito di Mantis Clone al tag `v2.0.6` con le dipendenze
+Node installate e il client Prisma generato per SQLite. Da questo repository
+creare un archivio sintetico in una cartella temporanea. La cartella deve
+esistere e i percorsi dei database devono essere nuovi.
+
+```sh
+node tools/reference-fixture.mjs create ../mantis-clone /tmp/mantis-qa/reference.db
+MANTIS_REFERENCE_DATABASE=/tmp/mantis-qa/reference.db \
+MANTIS_EXPORTED_DATABASE=/tmp/mantis-qa/export.db \
+dotnet test --filter LastResultPersistsStandingAndLegacyCheckpoint
+node tools/reference-fixture.mjs verify ../mantis-clone /tmp/mantis-qa/export.db
+```
+
+Il riferimento produce un torneo di quattro giocatori con un risultato
+mancante al tavolo 2. Il test .NET importa l’archivio, registra la vittoria
+di Delta Test e verifica la persistenza dopo riapertura. Il comando
+`verify` legge il risultato con Prisma, confronta i valori con
+`calculateStandings` della 2.0.6 e prova il ripristino del checkpoint
+in una transazione annullata. Usare una copia di collaudo per `verify`.
+
+## Desktop Windows offline
+
+In una VM Windows x64 scollegata, copiare il publish e la fixture in una
+cartella di prova. Usare un profilo Windows di collaudo senza archivi nativi.
+
+Per l’accettazione manuale, ripetere il flusso con **Tab**, le frecce e
+**Invio**. Prima della registrazione la classifica del primo turno è vuota.
+Al tavolo 2 scegliere **2 vince**, confermare e verificare che compaia
+Delta Test con un punto. Chiudere e riaprire l’app, selezionare il torneo,
+verificare risultato e classifica, esportare un backup e riaprire una copia
+dell’export nella 2.0.6. I dati della prova devono restare nel profilo di
+collaudo.
+
+## Benchmark Windows 11 x64
+
+Usare l’installer pubblico della [2.0.6](https://github.com/GianmarcoRuffi/mantis-downloads/releases/tag/v2.0.6).
+La dimensione di riferimento è 421.748.606 byte e lo SHA-256 pubblicato è
+`21fcd23f2ea22d55a0a03bc6eb2553abf4b76cdfb0ff904c4019d2f27eeb2696`.
+
+1. Annotare build di Windows, vCPU, RAM, tipo di disco, versione dell’app e
+   hash della fixture. Installare la 2.0.6 e preparare il prototipo e
+   l’archivio di prova della nativa prima di misurare.
+2. Avviare almeno cinque volte ciascuna app a partire dallo stesso snapshot
+   della VM e dalla stessa fixture iniziale. Ripetere nell’ordine avvio,
+   riposo, apertura del torneo, ultimo risultato, classifica e riapertura.
+   Nella 2.0.6 la vista Classifica legge il turno appena completato.
+3. Misurare da avvio del processo a disponibilità dei comandi del torneo
+   con lo stesso metodo in entrambe le app. Registrare modalità e incertezza
+   del rilevamento insieme ai tempi.
+4. Campionare con Performance Monitor a intervalli uguali per ogni fase.
+   Registrare `ID Process`, `Working Set - Private` e `Private Bytes`.
+   Attribuire i processi al PID di avvio e al suo albero e includere
+   launcher, Node e WebView2 nella 2.0.6. Riportare picchi campionati per PID
+   e per somma per istante. Conservare campioni e totali e riassumere
+   mediana, minimo e massimo per ogni versione e fase.
+5. Confrontare il guadagno osservato con la variabilità tra le prove.
+   Il gate richiede anche navigazione da tastiera, round trip nella 2.0.6
+   e funzionamento con rete disabilitata.
+
+Riferimento per i [contatori di processo](https://learn.microsoft.com/en-us/windows/win32/memory/memory-performance-information).
+
+I risultati e i CSV della prova eseguita sono nel
+[confronto Windows 11](benchmark-windows11.md).
+
+## Recupero del turno tra le versioni
+
+Su una copia nuova della fixture, eseguire:
+
+```sh
+node tools/reference-fixture.mjs legacy-undo ../mantis-clone /tmp/mantis-qa/reference.db
+MANTIS_LEGACY_RECOVERY=/tmp/mantis-qa/reference.db \
+MANTIS_RECOVERY_EXPORT=/tmp/mantis-qa/native-recovery.db \
+dotnet test --filter SwissResultCorrectionUndoRoundAndRecoveryKeepMatchesAndDerivedState
+node tools/reference-fixture.mjs verify-recovery ../mantis-clone /tmp/mantis-qa/native-recovery.db
+```
+
+## Collaudo installer 0.1.0
+
+Usare lo stesso `Mantis-Windows-Native-Setup-x64.exe` e la stessa fixture
+nelle due VM scollegate. Il controllo esegue installazione, apertura e
+chiusura del desktop, reinstallazione, disinstallazione e confronto
+del checksum dell’archivio. Verifica anche l’assenza di processi figli
+Node e WebView2.
+
+```powershell
+.\windows\test-install.ps1 -Setup 'D:\Mantis-Windows-Native-Setup-x64.exe' `
+    -Fixture 'D:\reference.db'
+# Windows 11 con percorso personalizzato
+.\windows\test-install.ps1 -Setup 'D:\Mantis-Windows-Native-Setup-x64.exe' `
+    -Fixture 'D:\reference.db' -InstallDir 'C:\Mantis QA\Install with spaces'
+```
+
+Per ogni collaudo usare un profilo di prova nuovo. La reinstallazione
+dello stesso pacchetto esercita il percorso di sostituzione dei file
+mantenendo i dati. Un aggiornamento da una versione precedente richiede
+che esista il relativo installer.
+
+Candidato locale `0.1.0`, 59.006.694 byte, SHA-256
+`bba358185f6bf24785139b049bdd29b4cc73e63316c3f7fbadb2d78ac24c5962`.
+
+Windows 11 Enterprise LTSC Evaluation x64 build 26100 ha completato
+l’installazione nel percorso con spazi, la reinstallazione, l’apertura
+e la chiusura dell’app e la disinstallazione. L’archivio ha conservato
+lo stesso SHA-256 e il processo nativo ha passato il controllo sui figli.

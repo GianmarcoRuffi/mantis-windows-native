@@ -1,0 +1,62 @@
+<Window x:Class="Mantis.Desktop.RatingWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Classifica generale" Width="760" Height="570" MinWidth="580" MinHeight="385"
+        WindowStartupLocation="CenterOwner" Language="it-IT" Loaded="LoadFirstPage">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="11,5" />
+        </Style>
+    </Window.Resources>
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Label Target="{Binding ElementName=SearchBox}" Padding="0,0,0,5">_Nome o ID giocatore</Label>
+        <Grid Grid.Row="1" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="SearchBox" KeyDown="SearchOnEnter" VerticalContentAlignment="Center"
+                     Padding="5,2" />
+            <Button Grid.Column="1" Margin="8,0,12,0" Click="Search">_Cerca</Button>
+            <Button x:Name="ExportButton" Grid.Column="2" Click="Export"
+                    AutomationProperties.Name="Esporta tutta la classifica in PDF">Esporta _PDF completo…</Button>
+            <Button x:Name="CancelExportButton" Grid.Column="3" Margin="8,0,0,0" Click="CancelExport"
+                    IsEnabled="False" AutomationProperties.Name="Annulla esportazione PDF">_Annulla</Button>
+        </Grid>
+        <DataGrid x:Name="ResultsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
+                  CanUserAddRows="False" CanUserSortColumns="False" HeadersVisibility="Column"
+                  SelectionMode="Single" SelectionUnit="FullRow" AutomationProperties.Name="Classifica generale">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Pos." Binding="{Binding Position}" Width="55" />
+                <DataGridTextColumn Header="Giocatore" Binding="{Binding Name}" Width="*" />
+                <DataGridTextColumn Header="ID giocatore" Binding="{Binding Id}" Width="155" />
+                <DataGridTextColumn Header="Rating" Binding="{Binding Rating}" Width="75" />
+                <DataGridTextColumn Header="Vittorie" Binding="{Binding Wins}" Width="75" />
+            </DataGrid.Columns>
+        </DataGrid>
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="SearchStatus" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Margin="0,0,12,0" AutomationProperties.LiveSetting="Polite" />
+            <Button x:Name="PreviousButton" Grid.Column="1" Click="PreviousPage" IsEnabled="False"
+                    Margin="0,0,8,0" AutomationProperties.Name="Pagina precedente">P_recedente</Button>
+            <Button x:Name="NextButton" Grid.Column="2" Click="NextPage" IsEnabled="False"
+                    AutomationProperties.Name="Pagina successiva">_Successiva</Button>
+        </Grid>
+        <TextBlock x:Name="ExportStatus" Grid.Row="4" Margin="0,8,0,0" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite" />
+    </Grid>
+</Window>

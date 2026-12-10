@@ -1,0 +1,79 @@
+<Window x:Class="Mantis.Desktop.TournamentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="830" Height="610" MinWidth="580" MinHeight="460" Language="it-IT" WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="9,4" />
+            <Setter Property="Margin" Value="0,0,8,7" />
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock x:Name="Header" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8" />
+            <TextBlock x:Name="Metadata" Margin="0,0,0,10" TextWrapping="Wrap" />
+            <WrapPanel>
+                <Button Click="EditMetadata">_Modifica dati evento</Button>
+                <Button Click="Advance">_Abbina turno</Button>
+                <Button Click="Manual">Abbinamenti man_uali</Button>
+                <Button Click="CloseTournament">_Chiudi torneo</Button>
+                <Button Click="ReopenTournament">_Riapri torneo</Button>
+                <Button Click="Publish">_Pubblica risultati</Button>
+            </WrapPanel>
+            <WrapPanel>
+                <Button Click="UndoAction">Annulla ultima azione</Button>
+                <Button Click="UndoRound">Annulla turno</Button>
+                <Button Click="RecoverRound">Recupera turno</Button>
+            </WrapPanel>
+        </StackPanel>
+        <TextBlock x:Name="Feedback" DockPanel.Dock="Bottom" Margin="0,7,0,0" TextWrapping="Wrap" />
+        <TabControl>
+            <TabItem Header="_Iscritti">
+                <DockPanel Margin="10">
+                    <WrapPanel DockPanel.Dock="Top">
+                        <Button Click="Enroll">_Iscrivi giocatore</Button>
+                        <Button Click="RemoveEnrollment">Rimuovi iscrizione</Button>
+                        <Button Click="ToggleDropped">Ritira / Riammetti</Button>
+                        <Button Click="PrintRoster">PDF iscritti</Button>
+                    </WrapPanel>
+                    <DataGrid x:Name="Roster" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                              SelectionMode="Single" SelectionUnit="FullRow" AutomationProperties.Name="Giocatori iscritti">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Cognome" Binding="{Binding LastName}" Width="*" />
+                            <DataGridTextColumn Header="Nome" Binding="{Binding FirstName}" Width="*" />
+                            <DataGridTextColumn Header="UDE ID" Binding="{Binding UdeId}" Width="125" />
+                            <DataGridCheckBoxColumn Header="Ritirato" Binding="{Binding Dropped}" Width="80" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="_Playoff">
+                <DockPanel Margin="10">
+                    <StackPanel DockPanel.Dock="Top">
+                        <WrapPanel>
+                            <Button Click="FinalizeSwiss">Finalizza Swiss</Button>
+                            <Button Click="GenerateTop8">Genera Top 8</Button>
+                            <Button Click="CancelTop8">Annulla Top 8</Button>
+                            <Button Click="AdvancePlayoff">Avanza fase</Button>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Click="FirstPlayoffWinner">Giocatore _1 vince</Button>
+                            <Button Click="SecondPlayoffWinner">Giocatore _2 vince</Button>
+                            <Button Click="PrintPlayoff">PDF della fase</Button>
+                        </WrapPanel>
+                    </StackPanel>
+                    <DataGrid x:Name="Playoffs" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                              SelectionMode="Single" SelectionUnit="FullRow" AutomationProperties.Name="Incontri playoff">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Fase" Binding="{Binding StageLabel}" Width="105" />
+                            <DataGridTextColumn Header="Tavolo" Binding="{Binding Table}" Width="60" />
+                            <DataGridTextColumn Header="Giocatore 1" Binding="{Binding Player1}" Width="*" />
+                            <DataGridTextColumn Header="Giocatore 2" Binding="{Binding Player2}" Width="*" />
+                            <DataGridTextColumn Header="Vincitore" Binding="{Binding Winner}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
