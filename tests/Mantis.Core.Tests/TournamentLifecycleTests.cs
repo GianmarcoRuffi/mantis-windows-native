@@ -155,6 +155,22 @@ public sealed class TournamentLifecycleTests : IDisposable
     }
 
     [Fact]
+    public void ReimportingExportedCatalogSkipsPlayersWithTemporaryIds()
+    {
+        string path = Path.Combine(directory, "catalog-roundtrip.db");
+        Archive.Create(path);
+        var players = new Players(path);
+        var original = players.Create(new("Ada", "Esempio"));
+        var catalog = new Catalog(path);
+        string json = CatalogFormat.Serialize(catalog.Export());
+
+        Assert.False(string.IsNullOrEmpty(original.UdeId));
+        Assert.Equal(new CatalogCounts(0, 1, 0, 0), catalog.Preview(json));
+        Assert.Equal(new CatalogCounts(0, 1, 0, 0), catalog.Import(json));
+        Assert.Equal(original, Assert.Single(players.List()));
+    }
+
+    [Fact]
     public void CatalogPreviewAndSecondImportDoNotTouchProfiles()
     {
         string path = Path.Combine(directory, "catalog.db");
@@ -174,6 +190,8 @@ public sealed class TournamentLifecycleTests : IDisposable
         Assert.Equal(new CatalogCounts(0, 2, 0, 1), catalog.Import(input));
         Assert.Equal(person, players.List().Single(entry => entry.Id == person.Id));
         string json = CatalogFormat.Serialize(catalog.Export());
+        Assert.Equal(new CatalogCounts(0, 2, 0, 1), catalog.Preview(json));
+        Assert.Equal(new CatalogCounts(0, 2, 0, 1), catalog.Import(json));
         Assert.DoesNotContain("Dato locale", json);
         Assert.DoesNotContain("fixture@example.test", json);
         Assert.Contains("2024-02-29", json);

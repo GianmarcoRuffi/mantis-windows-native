@@ -43,9 +43,10 @@ public sealed partial class Catalog(string archivePath)
         {
             if (!string.IsNullOrEmpty(player.Legacy))
                 playerKeys.Add(Identity(player.First, player.Last, player.Legacy));
-            if (!string.IsNullOrEmpty(player.Ude) && !TemporaryPattern().IsMatch(player.Ude))
+            if (!string.IsNullOrEmpty(player.Ude))
                 playerKeys.Add(Identity(player.First, player.Last, player.Ude));
-            else if (string.IsNullOrEmpty(player.Legacy))
+            if ((string.IsNullOrEmpty(player.Ude) || TemporaryPattern().IsMatch(player.Ude)) &&
+                string.IsNullOrEmpty(player.Legacy))
                 playerKeys.Add(Identity(player.First, player.Last, null));
         }
         var tournamentKeys = db.Read("SELECT coalesce(legacySourceId, id) FROM Tournament",
