@@ -27,7 +27,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string ProfileDirectory { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Mantis Windows Native", "Archivi");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), RatingRemote.ProfileName, "Archivi");
 
     private string SelectionFile => Path.Combine(ProfileDirectory, "archivio-attivo.txt");
     public bool Ready => ready;

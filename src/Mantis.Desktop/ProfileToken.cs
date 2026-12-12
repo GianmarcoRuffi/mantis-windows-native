@@ -8,12 +8,19 @@ namespace Mantis.Desktop;
 
 internal static class RatingRemote
 {
+#if MANTIS_RATING_TEST
+    internal static Uri Address { get; } = new("http://127.0.0.1:8787/");
+    internal const string ProfileName = "Mantis Windows Native - Collaudo";
+#else
+    internal static Uri Address { get; } = RatingClient.ServiceAddress;
+    internal const string ProfileName = "Mantis Windows Native";
+#endif
     internal static RatingClient Client { get; } = new(new HttpClient(new HttpClientHandler
     {
         AllowAutoRedirect = false,
     })
     {
-        BaseAddress = RatingClient.ServiceAddress,
+        BaseAddress = Address,
         Timeout = TimeSpan.FromSeconds(20),
     });
 }
@@ -21,7 +28,7 @@ internal static class RatingRemote
 internal static class ProfileToken
 {
     private static string TokenPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        "Mantis Windows Native", "classifica.dpapi");
+        RatingRemote.ProfileName, "classifica.dpapi");
 
     internal static string? Get()
     {

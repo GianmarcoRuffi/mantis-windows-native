@@ -24,6 +24,8 @@ internal sealed class ManualPairingWindow : Window
     internal ManualPairingWindow(Window owner, ManualPairingState state)
     {
         Owner = owner;
+        Background = System.Windows.Media.Brushes.White;
+        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
         Title = "Abbinamenti manuali";
         Width = 700;
         Height = 450;

@@ -15,6 +15,8 @@ internal sealed class EditorDialog : Window
     internal EditorDialog(Window owner, string title, params EditorField[] fields)
     {
         Owner = owner;
+        Background = System.Windows.Media.Brushes.White;
+        FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
         Title = title;
         Width = 510;
         MaxHeight = 660;

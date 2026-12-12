@@ -68,6 +68,34 @@ public sealed class RatingClientTests : IDisposable
         Assert.Equal("unchanged", (await client.PublishAsync(archive, t.Id, "synthetic-token", date)).Status);
     }
 
+    [LocalWorkerFact]
+    public async Task PublishesToIsolatedWorkerWhenRequested()
+    {
+        string archive = Path.Combine(directory, "worker.db");
+        Archive.Create(archive);
+        var tournaments = new SwissTournaments(archive);
+        var players = new Players(archive);
+        var date = new DateOnly(2026, 11, 22);
+        var tournament = tournaments.Create(new("Torneo sintetico", date));
+        var first = players.Create(new("Alfa", "Esempio", "123456789"));
+        var second = players.Create(new("Beta", "Esempio", "123456788"));
+        tournaments.Enroll(tournament.Id, first.Id);
+        tournaments.Enroll(tournament.Id, second.Id);
+        tournaments.Advance(tournament.Id, 0, () => 0);
+        var match = tournaments.Open(tournament.Id).Matches.Single();
+        tournaments.RecordResult(tournament.Id, 1, match.Id, first.Id);
+        tournaments.Close(tournament.Id);
+        using var http = new HttpClient { BaseAddress = new Uri("http://127.0.0.1:8787/") };
+        var client = new RatingClient(http);
+        Assert.Equal("token", (await client.PublishAsync(archive, tournament.Id, "wrong", date)).Status);
+        var result = await client.PublishAsync(archive, tournament.Id, "test", date);
+        Assert.Equal("published", result.Status);
+        Assert.Equal(1, result.Revision);
+        Assert.Null(Scalar(archive, tournament.Id, "ratingPending"));
+        Assert.NotNull(Scalar(archive, tournament.Id, "ratingReceipt"));
+        Assert.Contains((await client.SearchAsync("Alfa", 1, 25)).Rows, row => row.Name.Contains("Alfa"));
+    }
+
     [Fact]
     public async Task UsesPaginatedSearchAndDedicatedExport()
     {
@@ -106,4 +134,13 @@ public sealed class RatingClientTests : IDisposable
     }
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
+}
+
+internal sealed class LocalWorkerFactAttribute : FactAttribute
+{
+    public LocalWorkerFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("MANTIS_TEST_WORKER") != "1")
+            Skip = "Richiede il Worker locale di collaudo; vedere docs/collaudo-prototipo.md.";
+    }
 }

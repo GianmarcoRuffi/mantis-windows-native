@@ -129,3 +129,56 @@ Sulla VM Windows 11, la 2.0.6 installata ha aperto il backup generato
 dal candidato e mostrato il torneo con il risultato e la classifica
 aggiornati. Il codice di riferimento ha verificato anche il ripristino
 del checkpoint di quel backup.
+
+## Identità grafica e invio alla classifica
+
+Il riferimento visivo è Mantis 2.0.6. Su Windows confrontare alla stessa
+risoluzione e scala le due app con un archivio sintetico: finestra principale,
+anagrafica, torneo, classifica, timer e dialoghi. Verificare anche la finestra
+alla dimensione minima, il ridimensionamento, la tastiera, l'icona delle
+finestre e dei collegamenti dopo l'installazione. Registrare eventuali
+scostamenti: la compilazione su Linux non verifica la resa WPF.
+
+### Worker isolato
+
+Serve Node 22.13+ e il repository di riferimento `../mantis-clone` con le
+sue dipendenze installate. Il bridge locale esegue il codice del Worker 2.0.6
+con SQLite in memoria; ascolta solo su `127.0.0.1:8787`, usa il token
+sintetico `test` e perde i dati alla chiusura. Non è un emulatore del runtime
+Cloudflare né usa la classifica pubblica.
+
+```powershell
+node --experimental-strip-types tools/rating-fixture-server.mjs
+```
+
+In un altro terminale, eseguire il test di integrazione del client:
+
+```powershell
+$env:MANTIS_TEST_WORKER = '1'
+dotnet test -c Release --filter FullyQualifiedName~PublishesToIsolatedWorkerWhenRequested
+Remove-Item Env:MANTIS_TEST_WORKER
+```
+
+Per verificare anche l'interfaccia, compilare separatamente la variante di
+collaudo e avviarla sullo stesso PC del bridge:
+
+```powershell
+dotnet publish src/Mantis.Desktop -c Debug -r win-x64 --self-contained -p:MantisRatingTest=true -o artifacts/rating-test
+.\artifacts\rating-test\Mantis.Desktop.exe
+```
+
+La variante mostra un avviso, punta solo al bridge e usa `%LOCALAPPDATA%\Mantis
+Windows Native - Collaudo`, separato dall'archivio e dal token di produzione.
+Creare un archivio e un torneo sintetici, chiudere il torneo Yu-Gi-Oh!,
+pubblicare con un token errato e poi con `test`. Verificare il messaggio,
+la ricevuta, la ricerca dei giocatori, il retry e il comportamento offline.
+Non distribuire questa variante come installer di produzione. Le build ordinarie
+usano sempre il servizio pubblico e il normale profilo.
+
+### Invio reale
+
+Solo dopo il collaudo isolato, usare una build ordinaria, un torneo reale
+chiuso e un token autorizzato dell'organizzatore. Controllare messaggio di
+successo, ricevuta e risultati nella classifica pubblica. Non registrare il
+token nel rapporto di collaudo. Se mancano torneo o credenziale, segnare la
+prova come non eseguita; la prova isolata non dimostra l'invio in produzione.

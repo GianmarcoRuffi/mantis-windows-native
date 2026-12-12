@@ -13,6 +13,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+#if MANTIS_RATING_TEST
+        Title += " — COLLAUDO CLASSIFICA LOCALE";
+        TestModeBanner.Visibility = Visibility.Visible;
+#endif
         DataContext = model;
     }
 
