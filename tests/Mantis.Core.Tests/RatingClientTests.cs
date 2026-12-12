@@ -57,6 +57,10 @@ public sealed class RatingClientTests : IDisposable
         Assert.Equal(calls[0], calls[1]);
         Assert.Equal(calls[0], calls[2]);
         var old = JsonNode.Parse(calls[0])!;
+        var temporary = old["players"]!.AsArray().Single(p => p!["local"]!.GetValue<string>() == two.Id)!;
+        Assert.Null(temporary["official"]);
+        Assert.Null(temporary["temporary"]);
+        Assert.StartsWith("ATMP", two.UdeId);
         old["base"] = 2;
         Assert.True(JsonNode.DeepEquals(old, JsonNode.Parse(calls[3])));
         Assert.Equal(calls[3], Scalar(archive, t.Id, "ratingReceipt"));

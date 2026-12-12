@@ -45,7 +45,7 @@ public sealed partial class Catalog(string archivePath)
                 playerKeys.Add(Identity(player.First, player.Last, player.Legacy));
             if (!string.IsNullOrEmpty(player.Ude))
                 playerKeys.Add(Identity(player.First, player.Last, player.Ude));
-            if ((string.IsNullOrEmpty(player.Ude) || TemporaryPattern().IsMatch(player.Ude)) &&
+            if ((string.IsNullOrEmpty(player.Ude) || TemporaryPattern().IsMatch(player.Ude) || Players.TemporaryUde(player.Ude)) &&
                 string.IsNullOrEmpty(player.Legacy))
                 playerKeys.Add(Identity(player.First, player.Last, null));
         }
@@ -60,6 +60,7 @@ public sealed partial class Catalog(string archivePath)
         if (preview)
             return counts;
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var reserved = players.Select(p => p.UdeId).OfType<string>().Where(Players.TemporaryUde).ToArray();
         foreach (var player in players)
         {
             string? ude = player.UdeId;
@@ -68,7 +69,8 @@ public sealed partial class Catalog(string archivePath)
                 INSERT INTO Player (id, firstName, lastName, udeId, legacyUdeId, updatedAt)
                 VALUES ($id, $first, $last, $official, $legacy, $now)
                 """, tx, ("$id", Guid.NewGuid().ToString("N")), ("$first", player.FirstName), ("$last", player.LastName),
-                ("$official", temporary ? null : ude), ("$legacy", temporary ? ude : null), ("$now", now));
+                ("$official", temporary || ude is null ? Players.NextTemporaryUde(db, tx, reserved) : ude),
+                ("$legacy", temporary ? ude : null), ("$now", now));
         }
         foreach (var t in tournaments)
             db.Execute("""

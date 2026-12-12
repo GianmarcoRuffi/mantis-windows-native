@@ -48,6 +48,7 @@ public sealed class Players(string archivePath)
         using var tx = db.BeginTransaction(deferred: false);
         var current = Get(db, tx, id);
         Validate(profile, current.UdeId);
+        profile = WithTemporaryId(db, tx, profile);
         db.Execute("""
             UPDATE Player SET firstName = $first, lastName = $last, udeId = $ude, isLocal = $local,
                 address = $address, city = $city, state = $state, postalCode = $postal,
@@ -63,6 +64,7 @@ public sealed class Players(string archivePath)
     internal static string Insert(SqliteConnection db, SqliteTransaction tx, PlayerProfile profile)
     {
         Validate(profile, null);
+        profile = WithTemporaryId(db, tx, profile);
         string id = Guid.NewGuid().ToString("N");
         db.Execute("""
             INSERT INTO Player (id, firstName, lastName, udeId, isLocal, address, city, state, postalCode,
@@ -97,6 +99,31 @@ public sealed class Players(string archivePath)
 
     internal static bool OfficialUde(string value) =>
         value.Length is 9 or 10 && value.All(char.IsAsciiDigit);
+
+    internal static bool TemporaryUde(string value) => value.StartsWith("ATMP", StringComparison.OrdinalIgnoreCase);
+
+    internal static string NextTemporaryUde(SqliteConnection db, SqliteTransaction tx, IEnumerable<string>? reserved = null)
+    {
+        var codes = db.Read("""
+            SELECT udeId FROM Player WHERE upper(udeId) GLOB 'ATMP*'
+            UNION ALL
+            SELECT legacyUdeId FROM Player WHERE upper(legacyUdeId) GLOB 'ATMP*'
+            """, row => row.GetString(0), tx);
+        long highest = 0;
+        foreach (string code in codes.Concat(reserved ?? []))
+        {
+            if (!TemporaryUde(code))
+                continue;
+            if (long.TryParse(code.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out long number))
+                highest = Math.Max(highest, number);
+        }
+        if (highest == long.MaxValue)
+            throw new InvalidDataException("Numerazione degli UDE temporanei esaurita.");
+        return "ATMP" + (highest + 1).ToString("D5", CultureInfo.InvariantCulture);
+    }
+
+    private static PlayerProfile WithTemporaryId(SqliteConnection db, SqliteTransaction tx, PlayerProfile profile) =>
+        Clean(profile.UdeId) is null ? profile with { UdeId = NextTemporaryUde(db, tx) } : profile;
 
     internal static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 

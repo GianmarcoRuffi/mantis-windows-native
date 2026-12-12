@@ -155,6 +155,45 @@ public sealed class TournamentLifecycleTests : IDisposable
     }
 
     [Fact]
+    public void TemporaryUdeUsesLegacySequenceAndPreservesExistingIds()
+    {
+        string path = Path.Combine(directory, "temporary-ude.db");
+        Archive.Create(path);
+        var players = new Players(path);
+        var first = players.Create(new("Alfa", "Esempio"));
+        var second = players.Create(new("Beta", "Esempio"));
+        Assert.Equal("ATMP00001", first.UdeId);
+        Assert.Equal("ATMP00002", second.UdeId);
+        Assert.Equal(first.UdeId, players.Update(first.Id, first.Profile with { City = "Roma" }).UdeId);
+        Assert.Equal("123456789", players.Update(first.Id, first.Profile with { UdeId = "123456789" }).UdeId);
+        Assert.Equal("ATMP00003", players.Update(second.Id, second.Profile with { UdeId = "" }).UdeId);
+        Archive.Verify(path);
+        string backup = Path.Combine(directory, "temporary-backup.db");
+        Archive.Export(path, backup);
+        string reopened = Path.Combine(directory, "temporary-reimport.db");
+        Archive.Import(backup, reopened);
+        Assert.Equal("ATMP00003", new Players(reopened).List().Single(p => p.Id == second.Id).UdeId);
+    }
+
+    [Fact]
+    public void CatalogAllocatesTemporaryIdsWithoutReusingLegacyCodes()
+    {
+        string path = Path.Combine(directory, "catalog-ude.db");
+        Archive.Create(path);
+        var catalog = new Catalog(path);
+        const string input = """
+            {"version":1,"players":[{"firstName":"Alfa","lastName":"Test","udeId":"ATMP00002"},
+            {"firstName":"Beta","lastName":"Test"}],"tournaments":[]}
+            """;
+        Assert.Equal(new CatalogCounts(2, 0, 0, 0), catalog.Import(input));
+        var players = new Players(path).List();
+        Assert.Equal(new[] { "ATMP00003", "ATMP00004" }, players.Select(p => p.UdeId).Order().ToArray());
+        Assert.Equal("ATMP00005", new Players(path).Create(new("Gamma", "Test")).UdeId);
+        Assert.Equal(new CatalogCounts(0, 2, 0, 0), catalog.Import(input));
+        Archive.Verify(path);
+    }
+
+    [Fact]
     public void ReimportingExportedCatalogSkipsPlayersWithTemporaryIds()
     {
         string path = Path.Combine(directory, "catalog-roundtrip.db");

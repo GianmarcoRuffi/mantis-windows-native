@@ -28,7 +28,10 @@ I dati operativi restano nel profilo Windows dell’utente.
 ## Tornei e classifica
 
 Creare un archivio oppure importare una copia della 2.0.6. Da **Giocatori**
-si apre l’anagrafica. Dopo aver creato un torneo, **Gestisci torneo** apre
+si apre l’anagrafica. Lasciando vuoto l’UDE viene assegnato un codice locale
+progressivo `ATMP00001`, come nel Mantis originale; i codici già assegnati
+restano invariati. La numerazione riparte dal massimo ATMP ancora presente
+nell’archivio, inclusi i codici storici importati. Dopo aver creato un torneo, **Gestisci torneo** apre
 iscrizioni, metadati, generazione dei turni, annullamento, recupero, playoff
 e pubblicazione dei risultati. La finestra principale mostra incontri e
 classifica del turno selezionato. L’ultimo risultato conferma il turno.
@@ -44,6 +47,11 @@ un torneo Yu-Gi-Oh! chiuso, il token è richiesto al primo invio e protetto
 con DPAPI nel profilo Windows. I dati del torneo e l’invio in attesa sono
 nell’archivio. Dopo un errore di rete, lo stesso invio resta disponibile
 per un nuovo tentativo.
+
+La classifica online assegna un proprio ID pubblico ai giocatori con codice
+ATMP: il codice locale resta nell’archivio. Se si riapre l’archivio in Mantis
+2.0.6, i nuovi giocatori creati lì continuano a ricevere il codice temporaneo
+previsto da quella versione.
 
 ## Importazione e rientro
 

@@ -63,7 +63,7 @@ public partial class PlayersWindow : Window
         PlayerProfile p = existing?.Profile ?? new("", "");
         var dialog = new EditorDialog(this, existing is null ? "Nuovo giocatore" : "Profilo giocatore",
             new("first", "_Nome", p.FirstName), new("last", "_Cognome", p.LastName),
-            new("ude", "_UDE / Konami ID (vuoto per codice temporaneo)", p.UdeId),
+            new("ude", "_UDE / Konami ID (vuoto per codice ATMP temporaneo)", p.UdeId),
             new("local", "Giocatore _locale", p.IsLocal ? "Sì" : "No", ["No", "Sì"]),
             new("address", "Indirizzo", p.Address), new("city", "Città", p.City), new("state", "Provincia", p.State),
             new("postal", "CAP", p.PostalCode), new("country", "Paese", p.Country),
