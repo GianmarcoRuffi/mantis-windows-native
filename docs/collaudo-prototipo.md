@@ -102,7 +102,30 @@ che esista il relativo installer.
 Candidato locale `0.1.0`, 59.006.694 byte, SHA-256
 `bba358185f6bf24785139b049bdd29b4cc73e63316c3f7fbadb2d78ac24c5962`.
 
-Windows 11 Enterprise LTSC Evaluation x64 build 26100 ha completato
-l’installazione nel percorso con spazi, la reinstallazione, l’apertura
-e la chiusura dell’app e la disinstallazione. L’archivio ha conservato
+| VM pulita x64 | Percorso | Collaudo offline |
+| --- | --- | --- |
+| Windows 10 Enterprise LTSC Evaluation, build 19044 | Predefinito | PASS |
+| Windows 11 Enterprise LTSC Evaluation, build 26100 | Personalizzato con spazi | PASS |
+
+Entrambe le VM hanno installato e reinstallato lo stesso file, aperto e
+chiuso l’app e completato la disinstallazione. L’archivio ha mantenuto
 lo stesso SHA-256 e il processo nativo ha passato il controllo sui figli.
+Su Windows 10 è stato anche registrato l’ultimo risultato del turno
+Swiss con il candidato installato. La classifica aggiornata è rimasta
+disponibile dopo la chiusura e la riapertura dell’app.
+
+Nel collaudo funzionale Windows 11, la finestra del timer è stata chiusa
+e riaperta durante un conto da un minuto. Il conto riprendeva da 00:50
+e alla scadenza mostrava 00:00. L’uscita audio della VM ha registrato il
+segnale di scadenza.
+
+La suite .NET in Release ha passato 70 test. Le prove di interscambio
+usano fixture sintetiche e il codice Prisma della 2.0.6 per verificare
+il ripristino dei checkpoint e il recupero dei turni in entrambe le
+direzioni. I test di rating simulano rete assente, token rifiutato,
+retry dello stesso invio e conflitto di revisione.
+
+Sulla VM Windows 11, la 2.0.6 installata ha aperto il backup generato
+dal candidato e mostrato il torneo con il risultato e la classifica
+aggiornati. Il codice di riferimento ha verificato anche il ripristino
+del checkpoint di quel backup.
