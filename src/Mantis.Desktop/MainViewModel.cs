@@ -22,6 +22,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private IReadOnlyList<TournamentSummary> tournaments = [];
     private IReadOnlyList<MatchRow> matches = [];
     private bool ready = true;
+    private int playerCount;
     private string status = "Importa una copia SQLite di Mantis per aprire un torneo.";
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -38,6 +39,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string Status => status;
     public string ArchiveLabel => archivePath is null ? "Nessun archivio aperto" : Path.GetFileName(archivePath);
     public IReadOnlyList<TournamentSummary> Tournaments => tournaments;
+    public string PlayerCountLabel => HasArchive ? playerCount.ToString() : "—";
+    public string TournamentCountLabel => HasArchive ? tournaments.Count.ToString() : "—";
     public IReadOnlyList<MatchRow> Matches => matches;
     public IReadOnlyList<Standing> Standings => round?.Standings ?? [];
     public string RoundLabel => round is null ? "Seleziona un torneo" :
@@ -81,6 +84,13 @@ public sealed class MainViewModel : INotifyPropertyChanged
     });
 
     public Task OpenArchiveAsync(string path) => RunAsync(() => SelectArchiveAsync(path));
+
+    public Task RefreshPlayerCountAsync() => RunAsync(async () =>
+    {
+        string path = archivePath ?? throw new InvalidOperationException("Apri prima un archivio.");
+        playerCount = await Task.Run(() => new Players(path).List().Count);
+        Notify(nameof(PlayerCountLabel));
+    });
 
     public Task ExportAsync(string destination) => RunAsync(async () =>
     {
@@ -134,7 +144,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var entries = await Task.Run(() =>
         {
             Archive.Verify(path);
-            return new SwissTournaments(path).List();
+            return (Tournaments: new SwissTournaments(path).List(), PlayerCount: new Players(path).List().Count);
         });
         string temporary = SelectionFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
@@ -148,12 +158,15 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
 
         archivePath = path;
-        tournaments = entries;
+        tournaments = entries.Tournaments;
+        playerCount = entries.PlayerCount;
         SetRound(null);
         Notify(nameof(HasArchive));
         Notify(nameof(ArchiveLabel));
         Notify(nameof(Tournaments));
-        SetStatus(entries.Count == 0 ? "L’archivio non contiene tornei." : "Archivio verificato.");
+        Notify(nameof(PlayerCountLabel));
+        Notify(nameof(TournamentCountLabel));
+        SetStatus(tournaments.Count == 0 ? "L’archivio non contiene tornei." : "Archivio verificato.");
     }
 
     private SwissTournaments GetService() =>

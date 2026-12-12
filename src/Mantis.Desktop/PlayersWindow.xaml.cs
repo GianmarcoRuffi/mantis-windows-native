@@ -11,12 +11,13 @@ public partial class PlayersWindow : Window
     private readonly Players players;
     internal PlayerEntry? Selection { get; private set; }
 
-    internal PlayersWindow(string archive, bool choose = false)
+    internal PlayersWindow(string archive, bool choose = false, bool createOnOpen = false)
     {
         players = new Players(archive);
         InitializeComponent();
         ChooseButton.Visibility = choose ? Visibility.Visible : Visibility.Collapsed;
         Refresh();
+        if (createOnOpen) Loaded += (_, _) => EditProfile(null);
     }
 
     private void SearchChanged(object sender, TextChangedEventArgs e) => Refresh();

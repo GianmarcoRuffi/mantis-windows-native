@@ -11,8 +11,18 @@ public partial class MainWindow
     private void OpenTimer(object sender, RoutedEventArgs e) => new TimerWindow { Owner = this }.Show();
     private void OpenRating(object sender, RoutedEventArgs e) => new RatingWindow(RatingRemote.Client) { Owner = this }.Show();
 
-    private void OpenPlayers(object sender, RoutedEventArgs e) => RunWindow(() =>
-        new PlayersWindow(ActiveArchive) { Owner = this }.ShowDialog());
+    private async void OpenPlayers(object sender, RoutedEventArgs e) => await ShowPlayersAsync(false);
+    private async void NewPlayer(object sender, RoutedEventArgs e) => await ShowPlayersAsync(true);
+
+    private async Task ShowPlayersAsync(bool create)
+    {
+        try
+        {
+            new PlayersWindow(ActiveArchive, createOnOpen: create) { Owner = this }.ShowDialog();
+            await model.RefreshPlayerCountAsync();
+        }
+        catch (Exception error) when (TournamentWindow.IsOperationError(error)) { ShowError(error); }
+    }
 
     private string ActiveArchive => model.ActiveArchive ?? throw new InvalidOperationException("Apri prima un archivio.");
     private SwissRound ActiveTournament => model.Current ?? throw new InvalidOperationException("Seleziona un torneo.");
@@ -41,6 +51,7 @@ public partial class MainWindow
                 dialog.Value("mode") == "Automatico", RatingTier: dialog.Value("tier"), Location: dialog.Value("location"),
                 Organizer: dialog.Value("organizer"), Referees: dialog.Value("referees")));
             await model.ReloadArchiveAsync();
+            ShowPage(TournamentPage);
             TournamentList.SelectedItem = model.Tournaments.SingleOrDefault(t => t.Id == created.Id);
         }
         catch (Exception error) when (TournamentWindow.IsOperationError(error))

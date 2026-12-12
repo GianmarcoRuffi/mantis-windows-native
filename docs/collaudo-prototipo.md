@@ -182,3 +182,59 @@ chiuso e un token autorizzato dell'organizzatore. Controllare messaggio di
 successo, ricevuta e risultati nella classifica pubblica. Non registrare il
 token nel rapporto di collaudo. Se mancano torneo o credenziale, segnare la
 prova come non eseguita; la prova isolata non dimostra l'invio in produzione.
+
+## Ripetere il collaudo WPF nelle VM QEMU di questo PC
+
+Le VM impiegate nelle prove precedenti sono locali e facoltative: Windows 11
+si trova in `/home/gianmarco/WebDev/.mantis-native-win11.FMeDC7`, Windows 10
+in `/home/gianmarco/WebDev/.mantis-native-win10.5YQGKr`. La prima contiene
+anche gli strumenti locali `sysroot`, la 2.0.6 installata e la fixture
+sintetica `kit/reference.db`. Non aggiungere immagini disco, firmware, TPM,
+credenziali o archivi delle VM al repository. Usare soltanto una VM ferma:
+lo script crea un overlay del disco e copie separate di firmware e TPM.
+
+Da Linux, con .NET 10, QEMU/KVM, OVMF e accesso a `/dev/kvm`, preparare un
+supporto temporaneo con la build corrente e avviare un guest scollegato:
+
+```bash
+qa_base=/home/gianmarco/WebDev/.mantis-native-win11.FMeDC7
+qa_work=$(mktemp -d /tmp/mantis-wpf-qa.XXXXXX)
+mkdir -p "$qa_work/media"
+dotnet publish src/Mantis.Desktop -c Release -r win-x64 --self-contained -o "$qa_work/media/payload"
+cp "$qa_base/kit/reference.db" "$qa_work/media/reference.db"
+cp windows/qa/swiss-wpf.ps1 windows/qa/run-swiss.cmd "$qa_work/media/"
+"$qa_base/sysroot/usr/bin/genisoimage" -quiet -iso-level 3 -J -R -o "$qa_work/qa.iso" "$qa_work/media"
+windows/qa/start-vm.sh "$qa_base" "$qa_work/qa.iso" "$qa_work/vm" "$qa_base/sysroot"
+```
+
+Per Windows 10 usare come primo argomento dello script la relativa cartella
+VM, lasciando invariato il percorso `sysroot` degli strumenti. Lo script
+stampa i socket locali VNC e monitor; collegare un client VNC compatibile con
+socket Unix e accedere al profilo di test. Non pubblicare il socket in rete.
+Nel guest chiudere eventuali istanze della nativa, quindi avviare
+`run-swiss.cmd` dal supporto montato. La lettera del lettore può variare.
+Il controllo usa una copia temporanea della fixture, ripristina la selezione
+precedente dell'archivio e verifica dashboard, anagrafica, dimensione minima,
+navigazione da tastiera, risultato Swiss, classifica e riapertura. Il suo
+`PASS` non copre installer, PDF, timer, accessibilità completa o rating.
+
+Per acquisire lo schermo dal monitor QEMU:
+
+```bash
+python3 - "$qa_work/vm/monitor.sock" "$qa_work/schermo.ppm" <<'PY'
+import socket, sys, time
+with socket.socket(socket.AF_UNIX) as vm:
+    vm.connect(sys.argv[1])
+    vm.recv(4096)
+    vm.sendall(('screendump ' + sys.argv[2] + '\n').encode())
+    time.sleep(1)
+PY
+```
+
+Arrestare il guest dal menu Windows e attendere la terminazione di QEMU prima
+che la cartella temporanea venga rimossa. Per il confronto visivo usare la
+stessa risoluzione e la stessa scala, la 2.0.6 e la nativa con copie della
+stessa fixture sintetica; confrontare dashboard, giocatori, tornei e relative
+finestre. Annotare esplicitamente le schermate non verificate.
+Il [rapporto del confronto](confronto-grafico/README.md) conserva le immagini
+e i limiti dell'ultima esecuzione.

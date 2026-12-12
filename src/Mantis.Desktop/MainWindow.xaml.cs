@@ -20,6 +20,17 @@ public partial class MainWindow : Window
         DataContext = model;
     }
 
+    private void ShowDashboard(object sender, RoutedEventArgs e) => ShowPage(DashboardPage);
+    private void ShowTournaments(object sender, RoutedEventArgs e) => ShowPage(TournamentPage);
+    private void ShowArchive(object sender, RoutedEventArgs e) => ShowPage(ArchivePage);
+
+    private void ShowPage(UIElement page)
+    {
+        DashboardPage.Visibility = page == DashboardPage ? Visibility.Visible : Visibility.Collapsed;
+        TournamentPage.Visibility = page == TournamentPage ? Visibility.Visible : Visibility.Collapsed;
+        ArchivePage.Visibility = page == ArchivePage ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private async void LoadProfile(object sender, RoutedEventArgs e)
     {
         Loaded -= LoadProfile;

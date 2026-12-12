@@ -29,3 +29,17 @@ Prima di intervenire, leggere [`.agents/CONTEXT.md`](.agents/CONTEXT.md), il
 - Verificare su Windows i flussi desktop, l'installazione offline e la
   compatibilità SQLite quando la modifica li coinvolge.
 - Non creare commit, release o repository remoti senza richiesta esplicita.
+
+## Collaudo grafico su Windows
+
+- Su questo PC sono disponibili VM QEMU/KVM usate per i collaudi precedenti:
+  Windows 11 in `/home/gianmarco/WebDev/.mantis-native-win11.FMeDC7` e
+  Windows 10 in `/home/gianmarco/WebDev/.mantis-native-win10.5YQGKr`.
+  Sono risorse locali facoltative, non parte del repository: se mancano,
+  usare una VM Windows equivalente e segnalare il limite.
+- Per confronti grafici e verifiche WPF usare un profilo di test e una copia
+  isolata della VM (overlay QCOW2, copie di firmware e TPM), senza modificare
+  i dischi originali o usare archivi personali. Seguire la procedura in
+  [`docs/collaudo-prototipo.md`](docs/collaudo-prototipo.md) e riportare
+  risultati, condizioni e differenze osservate. La sola build Linux non
+  sostituisce un collaudo desktop Windows.
