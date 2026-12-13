@@ -1,6 +1,8 @@
 name: Windows installer
 
 on:
+  push:
+    tags: ['native-v*']
   workflow_dispatch:
     inputs:
       version:
@@ -24,8 +26,8 @@ jobs:
       - name: Build installer
         shell: pwsh
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
-        run: ./windows/package.ps1 -Version $env:RELEASE_VERSION
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+        run: ./windows/package.ps1 -Version ($env:RELEASE_VERSION -replace '^native-v', '')
       - uses: actions/upload-artifact@v4
         with:
           name: mantis-native-installer
