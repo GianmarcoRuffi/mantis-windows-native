@@ -23,9 +23,19 @@ public sealed class ArchiveTests : IDisposable
             """;
         command.ExecuteNonQuery();
 
-        var original = File.ReadAllBytes(source);
+        // SQLite keeps the WAL writer open with shared access on Windows.
+        // Read with matching sharing flags so the test observes the file without
+        // requiring the active writer to close or checkpoint it.
+        static byte[] ReadShared(string path)
+        {
+            using var input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var output = new MemoryStream();
+            input.CopyTo(output);
+            return output.ToArray();
+        }
+        var original = ReadShared(source);
         Archive.Import(source, target);
-        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.Equal(original, ReadShared(source));
         using var copied = new SqliteConnection($"Data Source={target};Mode=ReadOnly;Pooling=False");
         copied.Open();
         using var query = copied.CreateCommand();
