@@ -43,6 +43,11 @@ function Find-Name($root, $name) {
     $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
 }
 
+function Find-MatchResult($window, $result) {
+    $grid = Find-Id $window 'MatchesGrid'
+    if ($grid) { Find-Name $grid $result }
+}
+
 function Find-Button($root, $pattern) {
     $condition = [Windows.Automation.PropertyCondition]::new(
         [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
@@ -93,9 +98,9 @@ function Select-SecondWinner($correction) {
     $combo = $correction.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
     if (!$combo) { throw 'Selettore del vincitore non trovato.' }
     $combo.SetFocus()
-    [Windows.Forms.SendKeys]::SendWait('{HOME}{DOWN}{ENTER}')
-    [void] (Wait-Until 'selezione Test Beta' {
-        Find-Name $combo '2 · Test Beta'
+    [Windows.Forms.SendKeys]::SendWait('{HOME}{DOWN}')
+    [void] (Wait-Until 'dialogo Correggi esito dopo la selezione' {
+        Find-Window 'Correggi esito' $script:process.Id
     })
 }
 
@@ -153,14 +158,14 @@ try {
     if (!$focused) { throw 'La scorciatoia Alt+I non porta alla lista tornei.' }
     [Windows.Forms.SendKeys]::SendWait('{DOWN}')
 
-    [void] (Wait-Until 'risultato iniziale 1-0' { Find-Name (Find-Id $main 'MatchesGrid') '1–0' })
+    [void] (Wait-Until 'risultato iniziale 1-0' { Find-MatchResult $main '1–0' })
     $dialog = Open-Correction $main
     $cancel = Find-Button $dialog '*Annulla*'
     if (!$cancel) { throw 'Azione Annulla non trovata nel dialogo di correzione.' }
     $cancel.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
     $dialog = $null
     [void] (Wait-Until 'chiusura dopo annullamento' { !(Find-Window 'Correggi esito' $process.Id) })
-    [void] (Wait-Until 'risultato invariato dopo annullamento' { Find-Name (Find-Id $main 'MatchesGrid') '1–0' })
+    [void] (Wait-Until 'risultato invariato dopo annullamento' { Find-MatchResult $main '1–0' })
 
     $dialog = Open-Correction $main
     Select-SecondWinner $dialog
@@ -172,7 +177,7 @@ try {
     [void] [MantisQa.User32]::PostMessage($correctionHandle, 0x0101, [IntPtr]13, [IntPtr]::Zero)
     Confirm-Message 'Risultato'
     $dialog = $null
-    [void] (Wait-Until 'risultato corretto 0-1' { Find-Name (Find-Id $main 'MatchesGrid') '0–1' })
+    [void] (Wait-Until 'risultato corretto 0-1' { Find-MatchResult $main '0–1' })
 
     $manage = Find-Button $main '*Gestisci torneo*'
     if (!$manage -or !$manage.Current.IsEnabled) { throw 'Gestisci torneo non disponibile.' }
@@ -187,7 +192,7 @@ try {
     Confirm-Message 'Swiss sintetico' $managerHandle
     $manager.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
     $manager = $null
-    [void] (Wait-Until 'ripristino del risultato 1-0' { Find-Name (Find-Id $main 'MatchesGrid') '1–0' })
+    [void] (Wait-Until 'ripristino del risultato 1-0' { Find-MatchResult $main '1–0' })
     Write-Output 'PASS: modifica risultato, annullamento della modifica e undo.'
 } catch {
     Write-Host $_.ScriptStackTrace

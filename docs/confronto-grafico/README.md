@@ -72,10 +72,23 @@ separatamente: invio normale con il bridge standard e riconciliazione con
 
 Il flusso degli abbinamenti manuali ha superato la regressione UI Automation
 su Windows 10 e 11; il test non copre ancora l'intero flusso da tastiera.
-Il confronto resta parziale: non attesta iscrizioni/drop, correzione e undo,
-playoff/Top 8, limite e audio del timer, scale Windows diverse o retry offline
-dalla UI. L'installer è stato verificato separatamente offline su Windows 10
-e Windows 11 con un candidato precedente; dettagli e checksum sono in
+La verifica ripresa il 13 dicembre 2026 ha ricompilato HEAD
+`477ac65` con EXE SHA-256 `4acb6862fccbc4a9647f30334b95e8066014ba7908625c4b7d4ea9da9d17a79e`
+e DLL SHA-256 `fd4b005c3867f7dece08dcfa0bcebaf2eb3aa4ebc055a4cc85a11ab1e6ace276`.
+Il runner WPF di correzione/undo ha prodotto PASS con fixture sintetica
+offline su Windows 11 build 26100; la versione finale, con polling della
+griglia dopo il refresh del torneo, ha prodotto PASS su Windows 10 build 19044.
+Il primo blocco era nel test harness: `ENTER` sulla ComboBox selezionava Test
+Beta ma attivava anche il pulsante predefinito `_Conferma`, chiudendo il
+dialogo prima della verifica della selezione. Rimosso `ENTER`; dopo l’undo il
+runner attende ora che `MatchesGrid` sia nuovamente disponibile. La fixture
+`reference.db` è sintetica (SHA-256
+`da2d06cd40c05170354bb43172db86fbf1481145c8df2b1bd294fcf4be8f7eb1`).
+Il confronto visivo resta parziale: non attesta iscrizioni/drop, parità grafica
+dei dialoghi di correzione/undo, playoff/Top 8, limite e audio del timer, scale
+Windows diverse o retry offline dalla UI. L'installer è stato verificato
+separatamente offline su Windows 10 e Windows 11 con un candidato precedente;
+dettagli e checksum sono in
 [collaudo-prototipo.md](../collaudo-prototipo.md). Non è stato prodotto un
 torneo a otto giocatori per la prova Top 8; la classifica generale 2.0.6 non
 funziona offline. Le immagini documentano gli scostamenti misurati, ma non
