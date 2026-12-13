@@ -80,6 +80,9 @@ public partial class MainWindow : Window
             await model.OpenTournamentAsync(selected.Id);
     }
 
+    private async void ToggleFirstDrop(object sender, RoutedEventArgs e) => await model.ToggleDropAsync(first: true);
+    private async void ToggleSecondDrop(object sender, RoutedEventArgs e) => await model.ToggleDropAsync(first: false);
+
     private async void SaveFirstWinner(object sender, RoutedEventArgs e) => await SaveWinner(first: true);
     private async void SaveSecondWinner(object sender, RoutedEventArgs e) => await SaveWinner(first: false);
 

@@ -8,11 +8,13 @@
 
 ## Stato al passaggio
 
-- Repository: `/home/gianmarco/WebDev/mantis-windows-native`, branch `grafica-mantis-e-collaudo-rating`, ultimo commit osservato `37c7415`. Eseguire `git status --short` prima di intervenire: esistono modifiche non committate a documentazione, bridge rating e strumenti di collaudo; preservarle e controllarle, senza reset o commit automatici. `mantis-clone` è solo riferimento, non modificarlo.
-- Logo, icona, palette verde, dashboard e anagrafica sono stati avvicinati alla 2.0.6. La console torneo ora ha PDF in alto e risultati a destra, ma conserva lista laterale e gestione in finestra separata. Il confronto visivo e le immagini sono in `docs/confronto-grafico/README.md`: non confondere somiglianza con parità totale.
-- `windows/qa/swiss-wpf.ps1` ha passato su VM Windows 10 e 11 dashboard, anagrafica, dimensione minima, scelta torneo, risultato Swiss, classifica e riapertura, inclusa la console aggiornata. `dotnet test -c Release` ha passato 73 test; uno richiede il Worker locale ed era saltato nel normale run. I precedenti PASS di installer, timer, PDF e interscambio sono storici: ripeterli sulla build finale.
-- Su Windows 11 la build isolata ha pubblicato a un Worker locale sintetico; `windows/qa/rating-wpf.ps1` ha verificato token rifiutato, sostituzione e invio riuscito. Il client .NET ha verificato retry/conflitto con mock; il bridge `tools/rating-fixture-server.mjs --conflict-once` ha restituito 409 revisione 1 e poi 200 revisione 2 in una prova HTTP locale. **Il conflitto dalla UI Windows e l'invio pubblico reale non sono ancora verificati.**
-- Le VM QEMU/KVM locali e le istruzioni di avvio con overlay, firmware e TPM separati sono in `AGENTS.md` e `docs/collaudo-prototipo.md`. Alla sospensione, la VM Windows 11 per il conflitto era ferma all'avvio e una VM Windows 10 alternativa era stata avviata: controllare processi/socket attuali prima di aspettare o avviare altre VM. I percorsi sotto `/tmp` sono effimeri.
+- Stato verificato il 13-12-2026: repository `/home/gianmarco/WebDev/mantis-windows-native`, branch `grafica-mantis-e-collaudo-rating`, HEAD `f911d47`. Il worktree è intenzionalmente sporco: preservare tutte le modifiche elencate da `git status --short`; non fare reset, commit, push o release. `mantis-clone` è solo riferimento.
+- Parità manual pairing: implementazione WPF e screenshot sono aggiornati. `manual-pairing-wpf.ps1` e `swiss-wpf.ps1` hanno passato offline su Windows 10 build 19044 e Windows 11 build 26100 a 1280×800. SHA-256 candidato: `Mantis.Desktop.exe` `2ad647c567dac46177bb8845de5593ee88540ccb83ad27ba8201a929e4bba483`; `Mantis.Desktop.dll` `ad5dfb50e083865e096e7dc6d3fbaef650e2593310f62a0b237a677be3c8c098`. Le schermate legacy e native sono di round diversi: il confronto è solo strutturale, non di stato equivalente. Restano differenze di chrome WPF e overlay.
+- Suite .NET Release: 74 passati, 2 saltati perché richiedono il Worker locale; `git diff --check` passato. La verifica UI manuale pairing non copre ancora il solo uso da tastiera.
+- Rating: test UI isolati di token rifiutato/sostituzione, invio e conflitto con conferma esplicita passati su Windows 11 e Worker sintetico. Retry/persistenza UI durante indisponibilità rete non verificati. Nessun invio pubblico: richiede torneo reale chiuso e token autorizzato dell'organizzatore.
+- Installer: install/reinstall/disinstallazione offline passarono su Windows 10 e 11 con una build precedente. Ripetere sulla build candidata corrente. La matrice funzionale di sezione 3 e la revisione finale del diff restano aperte.
+- Nuovo lavoro non verificato: `windows/qa/result-correction-wpf.ps1` e `windows/qa/run-result-correction.cmd` coprono annullamento, correzione del vincitore e undo. Il primo run UI ha fallito nel runner a `GetCurrentPattern`; la navigazione è stata cambiata a selezione via tastiera, ma non è ancora stato ottenuto un PASS né una verifica sintattica PowerShell (il parser non è disponibile su Linux). La VM overlay task-owned `vm-result-correction-win11-r2` è stata chiusa; se si riprova, avviare una nuova copia isolata seguendo le istruzioni QA. Non interrompere la VM preesistente PID 21625 (`/tmp/mantis-conflict-check`). Il runner è test harness, non prova un bug dell'app.
+- Per dettagli cronologici, risultati intermedi e ruling vedere il ledger locale ignorato da Git: `.superpowers/sdd/2026-12-13-parita-mantis-desktop/progress.md`. Il ledger è parte del contesto di ripresa e va aggiornato insieme a questo riepilogo.
 
 ## Vincoli e metodo
 
@@ -24,14 +26,14 @@
 
 ### 1. Completare il confronto visivo e correggere le differenze
 
-- [ ] Rileggere il rapporto e confrontare nelle VM, con stessa fixture, risoluzione e scala, le schermate non ancora confrontate: lista e dettaglio torneo, iscritti, abbinamenti, classifica, modifica risultati, playoff, timer, classifica generale e dialoghi. Acquisire solo dati sintetici.
+- [ ] Rileggere il rapporto e confrontare nelle VM, con stessa fixture, risoluzione e scala, le schermate ancora aperte: iscritti/drop, correzione/undo, playoff/Top 8, timer a scadenza/audio, scala alternativa e dialoghi. Il manual pairing è stato confrontato solo strutturalmente (round non equivalente); acquisire solo dati sintetici.
 - [ ] Per ogni differenza verificata, avvicinare struttura, colori, icona, tipografia, etichette e comportamento alla 2.0.6 con controlli WPF, mantenendo tutte le azioni e l'accessibilità da tastiera. Verificare finestra minima, ridimensionamento e scala Windows; documentare ciò che resta diverso e perché.
 - [ ] Dopo ogni cambiamento significativo eseguire build e prova mirata; eseguire `dotnet publish src/Mantis.Desktop -c Release -r win-x64 --self-contained -o <cartella-temporanea>` e `windows/qa/swiss-wpf.ps1` nelle VM Windows 10 e 11. Atteso: PASS senza perdita dei flussi già verificati.
 
 ### 2. Completare la verifica rating attraverso la UI
 
-- [ ] Usare `docs/collaudo-prototipo.md`, `windows/qa/rating-wpf.ps1` e `tools/rating-fixture-server.mjs`; build dedicata `-p:MantisRatingTest=true`, profilo separato e servizio su loopback. Ripetere token errato, sostituzione, retry e ricevuta su Windows.
-- [ ] Provare `--conflict-once` sul bridge insieme a `-ConflictOnce` nel test WPF: accertare messaggio di conflitto, assenza di reinvio prima della conferma esplicita e successo dopo conferma sulla revisione corretta. Verificare annullamento della conferma, rete assente e persistenza/retry dello stesso payload. L'opzione conflitto è preparata ma non ancora verificata nella UI; correggere test o implementazione secondo le evidenze.
+- [x] Su Windows 11, con profilo e Worker sintetici isolati, verificati token errato, sostituzione e invio riuscito; `--conflict-once` + `-ConflictOnce` verificano conflitto, annullamento/conferma esplicita, ricevuta alla revisione successiva. Dettagli nel ledger.
+- [ ] Verificare ancora retry e persistenza UI durante outage/rete assente e stesso payload; i test core o mock non sostituiscono la prova UI Windows.
 - [ ] Solo dopo i test isolati, eseguire un invio pubblico con un torneo reale chiuso e token autorizzato dell'organizzatore, verificando ricevuta e classifica. Non chiedere né registrare il token in chat, log o repository. Se mancano torneo o credenziale, segnare la prova come bloccata e non dichiarare parità di produzione.
 
 ### 3. Gate funzionale e documentazione finale
@@ -42,4 +44,9 @@
 
 ## Avvio rapido nuova sessione
 
-Aprire `mantis-windows-native` e chiedere: «Leggi `AGENTS.md` e `docs/superpowers/plans/2026-12-13-parita-mantis-desktop.md`, verifica lo stato del worktree e continua dal primo punto incompleto, preservando le modifiche esistenti».
+1. Aprire `/home/gianmarco/WebDev/mantis-windows-native`; leggere `AGENTS.md`, questo piano e `.superpowers/sdd/2026-12-13-parita-mantis-desktop/progress.md`.
+2. Verificare `git status --short --branch` e non scartare né incorporare automaticamente le modifiche preesistenti. Non modificare `mantis-clone`; non fare commit, push o release.
+3. Riprendere da `windows/qa/result-correction-wpf.ps1`: validare il runner su Windows e provarlo su una nuova VM overlay isolata Windows 11 e 10. Solo dopo passare alle voci non spuntate della sezione 1; successivamente sezione 2 (outage rating) e sezione 3 (matrice finale e installer aggiornato).
+4. Usare solo fixture sintetiche e VM overlay. Annotare nel ledger test, esito ed eventuali ruling; aggiornare i report solo con risultati osservati. La prova pubblica rating resta condizionata a torneo reale chiuso e token autorizzato.
+
+Prompt di ripresa: «Leggi `AGENTS.md`, `docs/superpowers/plans/2026-12-13-parita-mantis-desktop.md` e il ledger indicato. Verifica worktree e VM, poi continua dal prossimo punto incompleto senza perdere le modifiche esistenti».

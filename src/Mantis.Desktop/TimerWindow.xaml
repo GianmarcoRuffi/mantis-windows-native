@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Background="White" FontFamily="Segoe UI" Foreground="#1E293B"
         Title="Timer torneo" Language="it-IT" WindowStartupLocation="CenterOwner"
-        SizeToContent="WidthAndHeight" MinWidth="400" ResizeMode="NoResize"
+        Width="900" Height="650" MinWidth="600" MinHeight="450" ResizeMode="CanResize"
         Loaded="OpenTimer" Closed="CloseTimer">
     <Window.Resources>
         <Style TargetType="Button" BasedOn="{StaticResource MantisButton}">
@@ -11,11 +11,19 @@
             <Setter Property="Margin" Value="0,0,8,0" />
         </Style>
     </Window.Resources>
-    <StackPanel Margin="20">
-        <TextBlock x:Name="Remaining" Text="50:00" FontFamily="Consolas" FontSize="52"
-                   TextAlignment="Center" AutomationProperties.Name="Tempo rimanente" />
-        <TextBlock x:Name="StateLabel" TextAlignment="Center" Margin="0,0,0,18"
-                   AutomationProperties.LiveSetting="Polite" />
+    <DockPanel Margin="24">
+        <TextBlock DockPanel.Dock="Top" Text="Timer torneo" FontSize="24" FontWeight="Bold" Margin="0,0,0,16" />
+        <Border Background="#020617" CornerRadius="8" Padding="24" Margin="0,0,0,16" DockPanel.Dock="Top" Height="300">
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="StateLabel" TextAlignment="Center" Foreground="#CBD5E1" FontWeight="SemiBold" Margin="0,0,0,18"
+                           AutomationProperties.LiveSetting="Polite" />
+                <Viewbox Stretch="Uniform" MaxHeight="170">
+                    <TextBlock x:Name="Remaining" Text="50:00" FontFamily="Consolas" FontSize="100" FontWeight="Bold"
+                               Foreground="White" TextAlignment="Center" AutomationProperties.Name="Tempo rimanente" />
+                </Viewbox>
+            </StackPanel>
+        </Border>
+        <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
             <Label Target="{Binding ElementName=DurationBox}" Padding="0,0,8,0" VerticalAlignment="Center">
                 _Durata (minuti)
@@ -35,5 +43,6 @@
             <Button x:Name="ResetButton" Click="ResetTimer">_Azzera</Button>
             <Button Click="CloseWindow" IsCancel="True">_Chiudi</Button>
         </StackPanel>
-    </StackPanel>
+        </StackPanel>
+    </DockPanel>
 </Window>

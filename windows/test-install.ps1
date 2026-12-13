@@ -44,13 +44,23 @@ function Open-And-Close {
     try {
         $timer = [Diagnostics.Stopwatch]::StartNew()
         $ready = $false
+        $navigationInvoked = $false
         do {
             $process.Refresh()
             if ($process.HasExited) { throw "Avvio terminato ($($process.ExitCode))." }
             if ($process.MainWindowHandle -ne [IntPtr]::Zero) {
                 $window = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-                $list = Find-Id $window 'TournamentList'
-                $ready = $list -and $list.Current.IsEnabled
+                if (!$navigationInvoked) {
+                    $navigation = Find-Id $window 'NavTournaments'
+                    if ($navigation -and $navigation.Current.IsEnabled) {
+                        $navigation.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+                        $navigationInvoked = $true
+                    }
+                }
+                if ($navigationInvoked) {
+                    $list = Find-Id $window 'TournamentList'
+                    $ready = $list -and $list.Current.IsEnabled
+                }
             }
             if (!$ready) { Start-Sleep -Milliseconds 150 }
         } while (!$ready -and $timer.Elapsed.TotalSeconds -lt 30)

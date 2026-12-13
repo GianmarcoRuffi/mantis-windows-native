@@ -18,36 +18,65 @@ archivio sintetico con quattro giocatori e un torneo. Il riferimento è Mantis
   sono ora `Test Alfa` e `Test Delta`, nello stesso ordine del riferimento.
   [La prima cattura nativa](torneo-native.png) precede questa correzione e
   resta conservata come confronto storico.
-
-Il controllo `windows/qa/swiss-wpf.ps1` ha restituito PASS su Windows 11 e
-Windows 10 Enterprise LTSC Evaluation build 19044: conteggi della dashboard,
-apertura anagrafica, navigazione alla dimensione minima, scelta del torneo da
-tastiera, registrazione del risultato, classifica e riapertura. Le immagini
-non attestano il collaudo di tutte le schermate, delle altre scale video,
-dell'installer o dell'invio rating dalla UI Windows. La prova reale del rating
-richiede ancora un torneo e un token autorizzati; non è stata eseguita.
-
-Nella stessa VM Windows 11 è stata eseguita anche una prova separata della
-build di collaudo con profilo dedicato e Worker 2.0.6 in memoria su loopback:
-dopo aver chiuso il torneo sintetico, la UI WPF ha accettato il token sintetico
-e mostrato «Risultati pubblicati». La prova usa il bridge locale del Worker,
-non il runtime Cloudflare né il servizio pubblico; non copre conflitti o rettifiche dalla UI. La prova reale resta da eseguire.
-
-La console aggiornata è stata ricollaudata su Windows 10 e Windows 11 con `swiss-wpf.ps1`: risultato, classifica e riapertura PASS anche alla dimensione minima.
+- Lista tornei: [2.0.6](tornei-lista-206.png) e [nativa](tornei-lista-nativa.png).
+  La 2.0.6 usa una pagina web con tabella, stato, round e azioni in riga; la
+  nativa espone la selezione a lato e carica incontri/classifica solo dopo
+  la selezione.
+- Timer in corso: [2.0.6](timer-206.png) e [nativa](timer-nativa.png).
+  La 2.0.6 sostituisce la pagina del torneo con un conto alla rovescia a
+  schermo ampio e un ritorno al torneo. La nativa mantiene la console aperta
+  e usa un dialogo compatto; il suo timer è condiviso fra finestre e continua
+  dopo la chiusura del dialogo.
+- Classifica generale offline: [2.0.6](classifica-generale-206-offline.png)
+  e [nativa](classifica-generale-nativa-offline.png). A parità di rete
+  disabilitata, il riferimento mostra la pagina offline di Edge
+  `ERR_INTERNET_DISCONNECTED`, mentre la nativa mostra una tabella vuota con
+  il messaggio localizzato di indisponibilità e l'azione di ricerca/riprova.
+- Registrazione risultato: [conferma WPF](dialogo-risultato-nativa.png) e
+  [risultato e classifica](turno-risultato-nativa.png). Il dialogo WPF nomina
+  il vincitore; dopo conferma gli abbinamenti mostrano `1–0` e `0–1` e la
+  classifica del turno riporta `Test Alfa` e `Test Delta` con un punto.
+- Abbinamenti manuali: [Mantis 2.0.6 al round 2](abbinamenti-manuali-206-round2.png)
+  e [nativa al round 1](abbinamenti-manuali-nativa-round1.png), entrambe a
+  1280 × 800. La nativa ora usa le tre colonne, separatori tra le righe, un
+  messaggio per la lista vuota e mantiene disponibile **Svuota selezione**;
+  la finestra standard WPF conserva la propria barra del titolo. Gli stati
+  non sono equivalenti: il confronto riguarda la struttura, non gli avversari
+  o il round.
 
 La build Release `win-x64` con SHA-256
-`1cce7dd733302ac29fe3fdf0f4b74398bb1c28df31a8fc2fc6124183bb4491f6` ha
-superato nuovamente `swiss-wpf.ps1` su overlay isolati di Windows 10
+`2ad647c567dac46177bb8845de5593ee88540ccb83ad27ba8201a929e4bba483` ha
+superato `swiss-wpf.ps1` su overlay isolati di Windows 10
 Enterprise LTSC Evaluation build 19044 e Windows 11 Enterprise LTSC
-Evaluation build 26100. Il controllo ha verificato l'ordine `Test Delta`
-negli incontri e nella classifica dopo registrazione e riapertura. Restano
-da confrontare le schermate playoff, timer, classifica generale e i dialoghi
-di modifica/risultato alla stessa scala; la classifica generale legacy non è
-disponibile offline.
+Evaluation build 26100. Il controllo ha verificato dashboard, anagrafica,
+dimensione minima, scelta torneo da tastiera, apertura della classifica
+generale con `Alt+G`, ordine `Test Delta` negli incontri e nella classifica
+dopo registrazione e riapertura. La correzione dell'access key duplicato
+è stata verificata in entrambi i guest.
 
-Il test di integrazione `PublishesToIsolatedWorkerWhenRequested` è stato
-ripetuto sul client .NET: il Worker locale ha rifiutato il token errato,
-accettato quello sintetico e restituito la ricevuta. Questa verifica non
-sostituisce il collaudo dei dialoghi di errore nella UI Windows.
+Il controllo rating WPF è stato ripetuto su Windows 11 Enterprise LTSC
+Evaluation build 26100 con un guest isolato e un bridge Worker sintetico
+accessibile solo al test. Il bridge ha restituito un conflitto monouso;
+la UI ha annullato la prima richiesta senza reinviare, ha mostrato ancora il
+conflitto, quindi ha richiesto conferma esplicita, pubblicato alla revisione
+2 e riaperto il torneo. Token errato/sostituito, conflitto, annullamento,
+conferma e ricevuta: PASS. Il test .NET separato ha verificato lo stesso
+contratto col Worker reale della fixture 2.0.6. Questo non prova un invio
+pubblico, il retry offline completo dalla UI o la parità del runtime
+Cloudflare.
 
-Il controllo `windows/qa/rating-wpf.ps1` ha inoltre verificato su Windows 11 il rifiuto di un token sintetico, la sua sostituzione e il successivo invio riuscito al Worker isolato.
+La suite Release corrente ha passato 74 test e ne ha saltati 2, entrambi
+legati al Worker locale. I due test d'integrazione sono stati eseguiti
+separatamente: invio normale con il bridge standard e riconciliazione con
+`--conflict-once`, entrambi PASS.
+
+Il flusso degli abbinamenti manuali ha superato la regressione UI Automation
+su Windows 10 e 11; il test non copre ancora l'intero flusso da tastiera.
+Il confronto resta parziale: non attesta iscrizioni/drop, correzione e undo,
+playoff/Top 8, limite e audio del timer, scale Windows diverse o retry offline
+dalla UI. L'installer è stato verificato separatamente offline su Windows 10
+e Windows 11 con un candidato precedente; dettagli e checksum sono in
+[collaudo-prototipo.md](../collaudo-prototipo.md). Non è stato prodotto un
+torneo a otto giocatori per la prova Top 8; la classifica generale 2.0.6 non
+funziona offline. Le immagini documentano gli scostamenti misurati, ma non
+dimostrano parità completa.

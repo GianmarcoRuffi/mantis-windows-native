@@ -11,6 +11,8 @@ public sealed record MatchRow(SwissMatch Match)
     public string Table => Match.IsBye ? "BYE" : Match.TableNumber?.ToString() ?? "—";
     public string? Player1 => Match.Player1;
     public string? Player2 => Match.Player2;
+    public string Player1Result => Match.Result == "P1_WIN" ? "Vincitore" : "";
+    public string Player2Result => Match.Result == "P2_WIN" ? "Vincitore" : "";
     public string Result => Match.Result == "PENDING" ? "Da registrare" : $"{Match.GamesWon1}–{Match.GamesWon2}";
 }
 
@@ -21,6 +23,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     private MatchRow? selectedMatch;
     private IReadOnlyList<TournamentSummary> tournaments = [];
     private IReadOnlyList<MatchRow> matches = [];
+    private IReadOnlyList<TournamentEnrollment> enrollments = [];
     private bool ready = true;
     private int playerCount;
     private string status = "Importa una copia SQLite di Mantis per aprire un torneo.";
@@ -57,12 +60,47 @@ public sealed class MainViewModel : INotifyPropertyChanged
             Notify();
             Notify(nameof(CanRecord));
             Notify(nameof(CanCorrect));
+            NotifyPlayerControls();
         }
     }
 
     public bool CanCorrect => round?.Tournament.Progress == "ACTIVE" && SelectedMatch?.Match is
         { IsBye: false, Player1Id: not null, Player2Id: not null, Result: not "PENDING" };
     public bool CanRecord => round?.CanRecordResults == true && SelectedMatch?.Match.CanRecordResult == true;
+
+    public bool Player1Dropped => IsDropped(SelectedMatch?.Match.Player1Id);
+    public bool Player2Dropped => IsDropped(SelectedMatch?.Match.Player2Id);
+    public bool CanDropPlayer1 => CanDrop(SelectedMatch?.Match.Player1Id);
+    public bool CanDropPlayer2 => CanDrop(SelectedMatch?.Match.Player2Id);
+
+    private bool IsDropped(string? id) => enrollments.Any(p => p.Id == id && p.Dropped);
+    private bool CanDrop(string? id) => id is not null && round?.Tournament.Progress == "ACTIVE" &&
+        (RequestedRound is null || RequestedRound == round.Tournament.CurrentRound);
+    private void NotifyPlayerControls()
+    {
+        Notify(nameof(Player1Dropped));
+        Notify(nameof(Player2Dropped));
+        Notify(nameof(CanDropPlayer1));
+        Notify(nameof(CanDropPlayer2));
+    }
+
+    public async Task ToggleDropAsync(bool first)
+    {
+        await RunAsync(async () =>
+        {
+            var before = round ?? throw new InvalidOperationException("Seleziona un torneo.");
+            string? playerId = first ? SelectedMatch?.Match.Player1Id : SelectedMatch?.Match.Player2Id;
+            if (!CanDrop(playerId) || playerId is null)
+                throw new InvalidOperationException("Il giocatore selezionato non è modificabile.");
+            bool dropped = !IsDropped(playerId);
+            var service = GetService();
+            await Task.Run(() => service.SetDropped(before.Tournament.Id, playerId, dropped));
+            enrollments = await Task.Run(() => service.Details(before.Tournament.Id).Enrollments);
+            SetRound(await Task.Run(() => service.Open(before.Tournament.Id, RequestedRound)));
+            SetStatus(dropped ? "Giocatore ritirato." : "Giocatore riammesso.");
+        });
+        NotifyPlayerControls();
+    }
 
     public Task LoadProfileAsync() => RunAsync(async () =>
     {
@@ -104,6 +142,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         var service = GetService();
         SetRound(null);
         RequestedRound = viewRound;
+        enrollments = await Task.Run(() => service.Details(id).Enrollments);
         SetRound(await Task.Run(() => service.Open(id, viewRound)));
         SetStatus(round!.Tournament.Progress == "FINISHED" ? "Torneo chiuso." : "");
     });
@@ -200,9 +239,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void SetRound(SwissRound? value)
     {
+        string? selectedId = selectedMatch?.Match.Id;
         round = value;
         matches = value?.Matches.Select(m => new MatchRow(m)).ToArray() ?? [];
-        SelectedMatch = null;
+        SelectedMatch = matches.FirstOrDefault(m => m.Match.Id == selectedId);
         Notify(nameof(Matches));
         Notify(nameof(RoundLabel));
         Notify(nameof(StandingsLabel));

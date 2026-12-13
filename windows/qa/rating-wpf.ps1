@@ -167,6 +167,16 @@ try {
             $handle = [MantisQa.User32]::GetForegroundWindow()
             if ($handle -ne [IntPtr]::Zero -and $handle.ToInt64() -ne $manager.Current.NativeWindowHandle) { $handle }
         }
+        [void] [MantisQa.User32]::PostMessage($confirmRevision, 0x0111, [IntPtr]7, [IntPtr]::Zero)
+        [void] (Wait-Until 'conflitto in attesa dopo annullamento' {
+            $x = Find-Id $manager 'Feedback'
+            if ($x.Current.Name -like 'La revisione online*') { $true }
+        })
+        $publish.SetFocus(); [Windows.Forms.SendKeys]::SendWait(' ')
+        $confirmRevision = Wait-Until 'seconda conferma revisione' {
+            $handle = [MantisQa.User32]::GetForegroundWindow()
+            if ($handle -ne [IntPtr]::Zero -and $handle.ToInt64() -ne $manager.Current.NativeWindowHandle) { $handle }
+        }
         [void] [MantisQa.User32]::PostMessage($confirmRevision, 0x0111, [IntPtr]6, [IntPtr]::Zero)
     }
     [void] (Wait-Until 'ricevuta rating' { $x = Find-Id $manager 'Feedback'; if ($x.Current.Name -eq 'Risultati pubblicati.') { $true } })

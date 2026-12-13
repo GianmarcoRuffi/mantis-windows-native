@@ -253,13 +253,76 @@ Il controllo richiede la fixture Swiss descritta sopra e il token sintetico
 `test` del bridge. Usa il profilo separato di collaudo, conserva e ripristina
 l'eventuale token di quel profilo, inserisce un token errato, lo sostituisce e
 verifica il messaggio di pubblicazione. Non usare dati o token reali. Il test
-non prova conflitti di revisione o invii sul servizio pubblico.
+di base non prova conflitti di revisione, che hanno uno scenario dedicato
+descritto sotto. Nessuno dei due test effettua invii sul servizio pubblico.
 
 Per preparare la variante di riconciliazione, avviare il bridge con
 `--conflict-once` e passare `-ConflictOnce` a `rating-wpf.ps1`. Il bridge
 registra il primo invio autorizzato nel Worker sintetico, quindi risponde 409
 con la revisione appena registrata; la UI deve chiedere conferma prima del
 reinvio. La modalità è solo per dati sintetici e non riproduce il runtime
-Cloudflare. Il bridge è stato verificato localmente (409 revisione 1, quindi
-200 revisione 2); il percorso completo WPF con questa opzione resta da
-collaudare su Windows.
+Cloudflare. Riavviare il bridge con `--conflict-once` subito prima della prova
+WPF: lo stato è monouso e un invio precedente lo consuma. `rating-wpf.ps1`
+annulla la prima richiesta di conferma, verifica che la UI resti in conflitto,
+poi conferma esplicitamente la seconda. Il bridge è stato verificato
+localmente (409 revisione 1, quindi 200 revisione 2); il percorso completo
+WPF con annullamento e conferma è passato su Windows 11 build 26100 in una VM
+isolata collegata al solo bridge sintetico. Token errato, sostituzione,
+conflitto, annullamento, conferma, ricevuta e riapertura torneo: PASS.
+Non sono stati verificati con la UI la persistenza del payload durante
+un'interruzione di rete, l'installer o un invio pubblico reale.
+
+### Verifiche di parità desktop, 13 dicembre 2026
+
+La build Release `win-x64` con SHA-256
+`2ad647c567dac46177bb8845de5593ee88540ccb83ad27ba8201a929e4bba483` ha
+superato `windows/qa/swiss-wpf.ps1` su overlay Windows 10 build 19044 e
+Windows 11 build 26100: dashboard, anagrafica, dimensione minima,
+navigazione da tastiera, risultato Swiss, classifica, riapertura e access key
+`Alt+G`. La UI rating con conflitto/annullamento/conferma ha passato su
+Windows 11. Le immagini e le differenze osservate sono nel
+[confronto grafico](confronto-grafico/README.md).
+
+`dotnet test -c Release --nologo`: 74 passati, 2 saltati (test Worker locale).
+I due test Worker sono stati eseguiti separatamente col bridge 2.0.6:
+pubblicazione standard PASS; conflitto monouso, conferma esplicita e ricevuta
+revisione 2 PASS. Il retry offline dalla UI, la matrice funzionale completa e
+l'invio pubblico restano da verificare.
+
+Lo stesso candidato è stato pacchettizzato offline con Inno Setup 6.7.4:
+59.013.603 byte, SHA-256
+`400ab11f49cc6751085eddcd0ae5eb3d1779fcec4b16f470484558dd17d69a03`.
+`windows/test-install.ps1` ha passato su Windows 10 build 19044 col percorso
+predefinito e Windows 11 build 26100 con un percorso contenente spazi:
+installazione, avvio/chiusura, reinstallazione e disinstallazione; il checksum
+dell'archivio sintetico è rimasto invariato. La prova era offline. Il runner è
+stato corretto per navigare dalla dashboard alla lista tornei prima di
+attendere `TournamentList`; la prima esecuzione aveva raggiunto il timeout
+perché aspettava un controllo non presente nella dashboard.
+
+### Verifica degli abbinamenti manuali WPF, 13 dicembre 2026
+
+La build Release `win-x64` (`Mantis.Desktop.exe` SHA-256
+`2ad647c567dac46177bb8845de5593ee88540ccb83ad27ba8201a929e4bba483`;
+`Mantis.Desktop.dll` SHA-256
+`ad5dfb50e083865e096e7dc6d3fbaef650e2593310f62a0b237a677be3c8c098`) ha
+superato `windows/qa/manual-pairing-wpf.ps1` e `windows/qa/swiss-wpf.ps1` su
+overlay offline Windows 10 build 19044 e Windows 11 build 26100, a
+1280 × 800. La prova manuale ha separato entrambi gli abbinamenti, creato
+un nuovo incontro, lasciato due giocatori come BYE, salvato e riaperto il
+dialogo, quindi annullato. Ha verificato anche il messaggio di lista vuota e
+che **Svuota selezione** resti disponibile senza selezioni. Entrambi i guest
+hanno stampato `PASS: manual pairing and Swiss regression`.
+
+Le due catture sono in [confronto-grafico](confronto-grafico/README.md):
+[Mantis 2.0.6, round 2](confronto-grafico/abbinamenti-manuali-206-round2.png)
+e [nativa, round 1](confronto-grafico/abbinamenti-manuali-nativa-round1.png).
+Usano la stessa risoluzione e la fixture sintetica a quattro giocatori, ma
+non lo stesso stato del torneo: il confronto è strutturale e non dimostra
+parità di avversari o round. La regressione usa UI Automation; il flusso
+completo con sola tastiera resta da verificare.
+
+`dotnet test -c Release --no-restore --nologo`: 74 passati, 2 saltati,
+entrambi dipendenti dal Worker locale. L'installer non è stato rigenerato né
+ricollaudato con questa build; gli esiti d'installazione sopra si riferiscono
+al candidato precedente.

@@ -112,7 +112,7 @@
                         <Button Click="PrintStandings" IsEnabled="{Binding HasTournament}">PDF classifica</Button>
                     </WrapPanel>
                     <Grid Grid.Row="2">
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="185" /></Grid.ColumnDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="260" /></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="2*" /><RowDefinition Height="Auto" /><RowDefinition Height="3*" /></Grid.RowDefinitions>
                         <DataGrid x:Name="MatchesGrid" ItemsSource="{Binding Matches}" SelectedItem="{Binding SelectedMatch}" AutomationProperties.Name="Incontri del turno">
                             <DataGrid.Columns>
@@ -125,8 +125,27 @@
                         <Border Grid.Column="1" Grid.RowSpan="3" Margin="12,0,0,0" BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="10">
                             <StackPanel>
                                 <TextBlock Text="Risultati per tavolo" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,12" />
-                                <Button Click="SaveFirstWinner" IsEnabled="{Binding CanRecord}" AutomationProperties.Name="Registra vittoria del giocatore 1" Margin="0,0,0,8">_1 vince</Button>
-                                <Button x:Name="SecondWinnerButton" Click="SaveSecondWinner" IsEnabled="{Binding CanRecord}" AutomationProperties.Name="Registra vittoria del giocatore 2" Margin="0,0,0,8">_2 vince</Button>
+                                <TextBlock Text="{Binding SelectedMatch.Table, StringFormat=Tavolo {0}}" Margin="0,0,0,8" />
+                                <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SelectedMatch.Player1}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding SelectedMatch.Player1Result}" Foreground="#15803D" FontWeight="SemiBold" />
+                                        <WrapPanel>
+                                            <Button Click="SaveFirstWinner" IsEnabled="{Binding CanRecord}" AutomationProperties.Name="Registra vittoria del giocatore 1">_1 Vince</Button>
+                                            <CheckBox Content="Drop" IsChecked="{Binding Player1Dropped, Mode=OneWay}" IsEnabled="{Binding CanDropPlayer1}" Click="ToggleFirstDrop" VerticalAlignment="Center" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding SelectedMatch.Player2}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,6" />
+                                        <TextBlock Text="{Binding SelectedMatch.Player2Result}" Foreground="#15803D" FontWeight="SemiBold" />
+                                        <WrapPanel>
+                                            <Button x:Name="SecondWinnerButton" Click="SaveSecondWinner" IsEnabled="{Binding CanRecord}" AutomationProperties.Name="Registra vittoria del giocatore 2">_2 Vince</Button>
+                                            <CheckBox Content="Drop" IsChecked="{Binding Player2Dropped, Mode=OneWay}" IsEnabled="{Binding CanDropPlayer2}" Click="ToggleSecondDrop" VerticalAlignment="Center" />
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </Border>
                                 <Button Click="CorrectMatch" IsEnabled="{Binding CanCorrect}" Margin="0,0,0,8">Correggi…</Button>
                             </StackPanel>
                         </Border>
