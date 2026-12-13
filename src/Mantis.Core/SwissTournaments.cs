@@ -111,7 +111,7 @@ public sealed partial class SwissTournaments(string archivePath)
 
     private static List<Standing> ReadStandings(SqliteConnection db, SqliteTransaction tx, string id, int round) =>
         db.Read("""
-            SELECT s.playerId, p.firstName || ' ' || p.lastName,
+            SELECT s.playerId, p.lastName || ' ' || p.firstName,
                 row_number() OVER (ORDER BY s.rank NULLS LAST, s.id),
                 s.matchPoints, s.tiebreaker1, s.tiebreaker2, s.tiebreaker3, s.gamesLost
             FROM Standing s JOIN Player p ON p.id = s.playerId
@@ -129,7 +129,7 @@ public sealed partial class SwissTournaments(string archivePath)
     private static List<SwissMatch> ReadMatches(SqliteConnection db, SqliteTransaction tx, string tournamentId, int through) =>
         db.Read("""
             SELECT m.id, m.roundNumber, m.tableNumber, m.player1Id, m.player2Id,
-                p1.firstName || ' ' || p1.lastName, p2.firstName || ' ' || p2.lastName,
+                p1.lastName || ' ' || p1.firstName, p2.lastName || ' ' || p2.firstName,
                 m.result, m.gamesWon1, m.gamesWon2, m.isBye
             FROM Match m LEFT JOIN Player p1 ON m.player1Id = p1.id LEFT JOIN Player p2 ON m.player2Id = p2.id
             WHERE m.tournamentId = $id AND m.roundNumber <= $round

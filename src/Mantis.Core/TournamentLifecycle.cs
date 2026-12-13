@@ -8,7 +8,7 @@ public sealed record TournamentDraft(string Name, DateOnly Date, string Type = "
 
 public sealed record TournamentEnrollment(string Id, string FirstName, string LastName, string? UdeId, bool Dropped, int? DroppedRound)
 {
-    public string Name => $"{FirstName} {LastName}";
+    public string Name => $"{LastName} {FirstName}";
 }
 
 public sealed record PlayoffTable(string Id, int Stage, int Table, string Player1Id, string Player2Id,
@@ -295,8 +295,8 @@ public sealed partial class SwissTournaments
 
     private static List<PlayoffTable> ReadPlayoffs(SqliteConnection db, SqliteTransaction tx, string id) => db.Read("""
         SELECT m.id, m.stage, m.tableNumber, m.player1Id, m.player2Id,
-            coalesce(p1.firstName || ' ' || p1.lastName, m.player1Id),
-            coalesce(p2.firstName || ' ' || p2.lastName, m.player2Id), m.winnerId
+            coalesce(p1.lastName || ' ' || p1.firstName, m.player1Id),
+            coalesce(p2.lastName || ' ' || p2.firstName, m.player2Id), m.winnerId
         FROM PlayoffMatch m LEFT JOIN Player p1 ON m.player1Id = p1.id LEFT JOIN Player p2 ON m.player2Id = p2.id
         WHERE m.tournamentId = $id ORDER BY m.stage, m.tableNumber
         """, row => new PlayoffTable(row.GetString(0), row.GetInt32(1), row.GetInt32(2), row.GetString(3),

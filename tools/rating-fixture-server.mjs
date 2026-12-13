@@ -6,6 +6,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../mantis-clone')
 const { fixture } = await import(pathToFileURL(resolve(root, 'rating-service/fixture.mjs')))
 const league = fixture()
+// Simulate a lost successful response followed by a revision conflict.
+let conflictOnce = process.argv.includes("--conflict-once")
 createServer(async (req, res) => {
   try {
     const chunks = []
@@ -15,6 +17,13 @@ createServer(async (req, res) => {
       headers: req.headers,
       body: chunks.length ? Buffer.concat(chunks) : undefined,
     }))
+    if (conflictOnce && req.method === 'POST' && response.ok) {
+      conflictOnce = false
+      const receipt = await response.json()
+      res.writeHead(409, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(receipt))
+      return
+    }
     res.writeHead(response.status, Object.fromEntries(response.headers))
     res.end(Buffer.from(await response.arrayBuffer()))
   } catch {

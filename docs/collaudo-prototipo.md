@@ -17,7 +17,7 @@ node tools/reference-fixture.mjs verify ../mantis-clone /tmp/mantis-qa/export.db
 
 Il riferimento produce un torneo di quattro giocatori con un risultato
 mancante al tavolo 2. Il test .NET importa l’archivio, registra la vittoria
-di Delta Test e verifica la persistenza dopo riapertura. Il comando
+di Test Delta e verifica la persistenza dopo riapertura. Il comando
 `verify` legge il risultato con Prisma, confronta i valori con
 `calculateStandings` della 2.0.6 e prova il ripristino del checkpoint
 in una transazione annullata. Usare una copia di collaudo per `verify`.
@@ -30,7 +30,7 @@ cartella di prova. Usare un profilo Windows di collaudo senza archivi nativi.
 Per l’accettazione manuale, ripetere il flusso con **Tab**, le frecce e
 **Invio**. Prima della registrazione la classifica del primo turno è vuota.
 Al tavolo 2 scegliere **2 vince**, confermare e verificare che compaia
-Delta Test con un punto. Chiudere e riaprire l’app, selezionare il torneo,
+Test Delta con un punto. Chiudere e riaprire l’app, selezionare il torneo,
 verificare risultato e classifica, esportare un backup e riaprire una copia
 dell’export nella 2.0.6. I dati della prova devono restare nel profilo di
 collaudo.
@@ -238,3 +238,28 @@ stessa fixture sintetica; confrontare dashboard, giocatori, tornei e relative
 finestre. Annotare esplicitamente le schermate non verificate.
 Il [rapporto del confronto](confronto-grafico/README.md) conserva le immagini
 e i limiti dell'ultima esecuzione.
+
+### Token rifiutato nella UI WPF
+
+Con il bridge locale avviato sulla stessa macchina Windows e una build
+`-p:MantisRatingTest=true`, chiudere ogni istanza della nativa ed eseguire:
+
+```powershell
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\windows\qa\rating-wpf.ps1 `
+    -Native 'C:\Mantis QA\rating-test\Mantis.Desktop.exe' -Fixture 'C:\Mantis QA\reference.db'
+```
+
+Il controllo richiede la fixture Swiss descritta sopra e il token sintetico
+`test` del bridge. Usa il profilo separato di collaudo, conserva e ripristina
+l'eventuale token di quel profilo, inserisce un token errato, lo sostituisce e
+verifica il messaggio di pubblicazione. Non usare dati o token reali. Il test
+non prova conflitti di revisione o invii sul servizio pubblico.
+
+Per preparare la variante di riconciliazione, avviare il bridge con
+`--conflict-once` e passare `-ConflictOnce` a `rating-wpf.ps1`. Il bridge
+registra il primo invio autorizzato nel Worker sintetico, quindi risponde 409
+con la revisione appena registrata; la UI deve chiedere conferma prima del
+reinvio. La modalità è solo per dati sintetici e non riproduce il runtime
+Cloudflare. Il bridge è stato verificato localmente (409 revisione 1, quindi
+200 revisione 2); il percorso completo WPF con questa opzione resta da
+collaudare su Windows.

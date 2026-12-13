@@ -55,7 +55,7 @@ try {
         { id: "m2", tournamentId: id, roundNumber: 1, tableNumber: 2, player1Id: "c", player2Id: "d" },
       ] });
     });
-    console.log("Fixture sintetica pronta. Al tavolo 2 registra la vittoria di Delta Test.");
+    console.log("Fixture sintetica pronta. Al tavolo 2 registra la vittoria di Test Delta.");
   } else if (mode === "legacy-undo") {
     const { captureTournament, tournamentFingerprint } =
       require(path.join(clone, "src/lib/tournament-snapshots.ts"));

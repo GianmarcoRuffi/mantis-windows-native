@@ -236,5 +236,44 @@ public sealed class TournamentLifecycleTests : IDisposable
         Assert.Contains("2024-02-29", json);
     }
 
+    [Fact]
+    public void TournamentNamesFollowLegacyOrderAcrossTournamentViews()
+    {
+        string path = Path.Combine(directory, "display-names.db");
+        Archive.Create(path);
+        var players = new Players(path);
+        var tournaments = new SwissTournaments(path);
+        var tournament = tournaments.Create(new("Nomi sintetici", new DateOnly(2026, 12, 13)));
+        var alpha = players.Create(new("Alfa", "Test"));
+        var beta = players.Create(new("Beta", "Test"));
+        tournaments.Enroll(tournament.Id, alpha.Id);
+        tournaments.Enroll(tournament.Id, beta.Id);
+
+        Assert.Equal("Test Alfa", tournaments.Details(tournament.Id).Enrollments.Single(p => p.Id == alpha.Id).Name);
+
+        tournaments.Advance(tournament.Id, 0, () => 0);
+        var match = Assert.Single(tournaments.Open(tournament.Id).Matches);
+        string alphaMatchName = match.Player1Id == alpha.Id ? match.Player1! : match.Player2!;
+        Assert.Equal("Test Alfa", alphaMatchName);
+
+        tournaments.RecordResult(tournament.Id, 1, match.Id, match.Player1Id!);
+        Assert.Equal("Test Alfa", tournaments.Open(tournament.Id).Standings.Single(s => s.PlayerId == alpha.Id).Player);
+
+        using (var db = new SqliteConnection($"Data Source={path};Pooling=False"))
+        {
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = """
+                INSERT INTO PlayoffMatch (id, tournamentId, stage, tableNumber, player1Id, player2Id, winnerId)
+                VALUES ('playoff', $id, 1, 1, $alpha, $beta, $alpha)
+                """;
+            command.Parameters.AddWithValue("$id", tournament.Id);
+            command.Parameters.AddWithValue("$alpha", alpha.Id);
+            command.Parameters.AddWithValue("$beta", beta.Id);
+            command.ExecuteNonQuery();
+        }
+        Assert.Equal("Test Alfa", tournaments.Details(tournament.Id).Playoffs.Single().Player1);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 }

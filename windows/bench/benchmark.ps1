@@ -94,12 +94,12 @@ function Select-Tournament($window) {
     if (!$pattern) { throw 'Tournament list item is not selectable' }
     $pattern.Select()
     [void] (Wait-Until 'native matches displayed' {
-        Find-Name (Find-Id $window 'MatchesGrid') 'Delta Test'
+        Find-Name (Find-Id $window 'MatchesGrid') 'Test Delta'
     })
 }
 function Assert-Standings($window) {
     [void] (Wait-Until 'Delta in native standings' {
-        Find-Name (Find-Id $window 'StandingsGrid') 'Delta Test'
+        Find-Name (Find-Id $window 'StandingsGrid') 'Test Delta'
     })
 }
 function Run-Native($trial) {

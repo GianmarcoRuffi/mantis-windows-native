@@ -64,7 +64,7 @@ function Select-Fixture($window) {
     while ($focused -and $focused.Current.AutomationId -ne 'TournamentList') { $focused = $walker.GetParent($focused) }
     if (!$focused) { throw 'La scorciatoia Alt+I non porta alla lista tornei.' }
     [Windows.Forms.SendKeys]::SendWait('{DOWN}')
-    [void] (Wait-Until 'incontri del turno' { Find-Name (Find-Id $window 'MatchesGrid') 'Delta Test' })
+    [void] (Wait-Until 'incontri del turno' { Find-Name (Find-Id $window 'MatchesGrid') 'Test Delta' })
 }
 function Stop-Native {
     if ($script:process -and !$script:process.HasExited) {
@@ -107,6 +107,20 @@ try {
         if ($list) { Find-Name $list 'Alfa' }
     })
     $playersWindow.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+    [Windows.Forms.SendKeys]::SendWait('%g')
+    $ratingWindow = Wait-Until 'apertura della classifica generale da tastiera' {
+        $condition = [Windows.Automation.PropertyCondition]::new(
+            [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Window)
+        $windows = [Windows.Automation.AutomationElement]::RootElement.FindAll(
+            [Windows.Automation.TreeScope]::Descendants, $condition)
+        foreach ($candidate in $windows) {
+            if ($candidate.Current.ProcessId -eq $script:process.Id -and $candidate.Current.Name -eq 'Classifica generale') {
+                return $candidate
+            }
+        }
+        $null
+    }
+    $ratingWindow.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
     Select-Fixture $window
     $grid = Wait-Until 'incontri disponibili' {
         $control = Find-Id $window 'MatchesGrid'
@@ -130,11 +144,11 @@ try {
         }
     }
     if (![MantisQa.User32]::PostMessage($confirm, 0x0111, [IntPtr]6, [IntPtr]::Zero)) { throw 'Conferma non riuscita.' }
-    [void] (Wait-Until 'classifica aggiornata' { Find-Name (Find-Id $window 'StandingsGrid') 'Delta Test' })
+    [void] (Wait-Until 'classifica aggiornata' { Find-Name (Find-Id $window 'StandingsGrid') 'Test Delta' })
     Stop-Native
     $window = Open-Native
     Select-Fixture $window
-    [void] (Wait-Until 'classifica dopo riapertura' { Find-Name (Find-Id $window 'StandingsGrid') 'Delta Test' })
+    [void] (Wait-Until 'classifica dopo riapertura' { Find-Name (Find-Id $window 'StandingsGrid') 'Test Delta' })
     Stop-Native
     Write-Output 'PASS: dashboard, anagrafica, dimensione minima, risultato Swiss e riapertura.'
 } catch {

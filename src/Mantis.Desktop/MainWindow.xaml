@@ -24,7 +24,7 @@
                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
                     <Button Click="ShowDashboard" Style="{StaticResource MantisNavButton}">_Home</Button>
                     <Button x:Name="NavTournaments" Click="ShowTournaments" Style="{StaticResource MantisNavButton}">_Tornei</Button>
-                    <Button x:Name="NavPlayers" Click="OpenPlayers" IsEnabled="{Binding HasArchive}" Style="{StaticResource MantisNavButton}">_Giocatori</Button>
+                    <Button x:Name="NavPlayers" Click="OpenPlayers" IsEnabled="{Binding HasArchive}" Style="{StaticResource MantisNavButton}">Gio_catori</Button>
                     <Button Click="OpenRating" Style="{StaticResource MantisNavButton}">Classifica _generale</Button>
                     <Button Click="ShowArchive" Style="{StaticResource MantisNavButton}">Gestione _dati</Button>
                     <Button Click="OpenTimer" Style="{StaticResource MantisNavButton}">Ti_mer</Button>
