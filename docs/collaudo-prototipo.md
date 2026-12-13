@@ -326,3 +326,49 @@ completo con sola tastiera resta da verificare.
 entrambi dipendenti dal Worker locale. L'installer non è stato rigenerato né
 ricollaudato con questa build; gli esiti d'installazione sopra si riferiscono
 al candidato precedente.
+
+### Verifica lista tornei e timer integrato WPF, 13 dicembre 2026
+
+La build Release `win-x64` self-contained (`Mantis.Desktop.exe` SHA-256
+`e4d7b623ed15a58dcb32f38f85bede84ef5186144da1ce1133d217d655aa9e45`;
+`Mantis.Desktop.dll` SHA-256
+`d451b9ee8673e5c15420cb80ca3d39585683bebca6afc42c82488212036af810`) ha
+superato `windows/qa/swiss-wpf.ps1` offline su overlay Windows 10 build 19044
+e Windows 11 build 26100, con la fixture sintetica a quattro giocatori
+(SHA-256 `da2d06cd40c05170354bb43172db86fbf1481145c8df2b1bd294fcf4be8f7eb1`).
+Il runner ha verificato dashboard, anagrafica, risultato Swiss, badge compatto
+nella lista, timer a pagina intera e continuità del conto dopo ritorno e
+riapertura. Entrambi i guest hanno stampato
+`PASS: dashboard, anagrafica, risultato Swiss, timer a pagina intera e continuità.`
+
+Il controllo grafico della lista e del timer è stato acquisito su Windows 11
+build 26100 a 1280 × 800: [lista nativa](confronto-grafico/tornei-lista-nativa-tabella.png)
+e [timer integrato](confronto-grafico/timer-nativa-integrata.png). Il runner
+misura il testo del badge tramite il peer UI Automation accessibile; il
+`Border` decorativo e il `Grid` della pagina non espongono un peer affidabile.
+Perciò la misura UIA non sostituisce il controllo visivo della pillola, che è
+documentato dalla schermata. Le prime attese sui container scadevano nel
+runner, non nell’app; la regressione è stata allineata ai controlli figli
+visibili e ha poi passato su entrambi i sistemi.
+
+`dotnet test -c Release --nologo`: 75 passati, 2 saltati, entrambi dipendenti
+dal Worker locale. L’installer non è stato ricollaudato con questa build e le
+altre schermate/flussi ancora aperti sono elencati nel [confronto grafico](confronto-grafico/README.md);
+questo risultato non dimostra parità grafica o logica completa.
+
+### Verifica paginazione ed eliminazione lista tornei, 13 dicembre 2026
+
+La build Release `win-x64` self-contained (`Mantis.Desktop.exe` SHA-256
+`e4d7b623ed15a58dcb32f38f85bede84ef5186144da1ce1133d217d655aa9e45`;
+`Mantis.Desktop.dll` SHA-256
+`07759e39749c3f29816b127e47fa741d88231ba06b292c5bec9cee96484540af`) ha
+superato `windows/qa/run-tournament-list.cmd` su overlay Windows 10 build
+19044 e Windows 11 build 26100, con una fixture di 26 tornei sintetici.
+Entrambi i guest hanno stampato
+`PASS: paginazione 25/26, conferma/annullamento Elimina e aggiornamento della lista.`
+La prova verifica pagine 1/2 e 2/2, stati dei pulsanti, annullamento senza
+modifiche, eliminazione confermata della voce di prova e ritorno a una pagina.
+La schermata nella sezione di confronto precede questi controlli: l'aspetto
+aggiornato di pager e azione **Elimina** non è ancora stato acquisito.
+La suite `dotnet test -c Release --nologo` ha superato 78 test e saltato i
+2 test che richiedono il Worker locale; `git diff --check` è passato.

@@ -18,12 +18,14 @@ public sealed record MatchRow(SwissMatch Match)
 
 public sealed class MainViewModel : INotifyPropertyChanged
 {
+    private const int TournamentPageSize = 25;
     private string? archivePath;
     private SwissRound? round;
     private MatchRow? selectedMatch;
     private IReadOnlyList<TournamentSummary> tournaments = [];
     private IReadOnlyList<MatchRow> matches = [];
     private IReadOnlyList<TournamentEnrollment> enrollments = [];
+    private int tournamentPage = 1;
     private bool ready = true;
     private int playerCount;
     private string status = "Importa una copia SQLite di Mantis per aprire un torneo.";
@@ -42,6 +44,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string Status => status;
     public string ArchiveLabel => archivePath is null ? "Nessun archivio aperto" : Path.GetFileName(archivePath);
     public IReadOnlyList<TournamentSummary> Tournaments => tournaments;
+    public IReadOnlyList<TournamentSummary> TournamentPageItems =>
+        tournaments.Skip((tournamentPage - 1) * TournamentPageSize).Take(TournamentPageSize).ToArray();
+    public string TournamentPaginationRangeLabel => tournaments.Count == 0
+        ? "0 risultati"
+        : $"{(tournamentPage - 1) * TournamentPageSize + 1}–{Math.Min(tournamentPage * TournamentPageSize, tournaments.Count)} di {tournaments.Count}";
+    public string TournamentPageLabel => $"Pagina {tournamentPage} di {TournamentPageCount}";
+    public bool CanGoToPreviousTournamentPage => tournamentPage > 1;
+    public bool CanGoToNextTournamentPage => tournamentPage < TournamentPageCount;
     public string PlayerCountLabel => HasArchive ? playerCount.ToString() : "—";
     public string TournamentCountLabel => HasArchive ? tournaments.Count.ToString() : "—";
     public IReadOnlyList<MatchRow> Matches => matches;
@@ -167,6 +177,33 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public Task ReloadArchiveAsync() => OpenArchiveAsync(archivePath ??
         throw new InvalidOperationException("Apri prima un archivio."));
 
+    public void MoveTournamentPage(int offset)
+    {
+        int next = Math.Clamp(tournamentPage + offset, 1, TournamentPageCount);
+        if (next == tournamentPage)
+            return;
+        tournamentPage = next;
+        NotifyTournamentPagination();
+    }
+
+    public Task DeleteTournamentAsync(string id) => RunAsync(async () =>
+    {
+        var service = GetService();
+        await Task.Run(() => service.Delete(id));
+        tournaments = await Task.Run(service.List);
+        tournamentPage = Math.Min(tournamentPage, TournamentPageCount);
+        if (round?.Tournament.Id == id)
+        {
+            RequestedRound = null;
+            enrollments = [];
+            SetRound(null);
+        }
+        Notify(nameof(Tournaments));
+        Notify(nameof(TournamentCountLabel));
+        NotifyTournamentPagination();
+        SetStatus("Torneo eliminato correttamente.");
+    });
+
     public Task NewArchiveAsync() => RunAsync(async () =>
     {
         string filename = $"mantis-{Guid.NewGuid():N}.db";
@@ -198,6 +235,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
         archivePath = path;
         tournaments = entries.Tournaments;
+        tournamentPage = 1;
         playerCount = entries.PlayerCount;
         SetRound(null);
         Notify(nameof(HasArchive));
@@ -205,7 +243,19 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Notify(nameof(Tournaments));
         Notify(nameof(PlayerCountLabel));
         Notify(nameof(TournamentCountLabel));
+        NotifyTournamentPagination();
         SetStatus(tournaments.Count == 0 ? "L’archivio non contiene tornei." : "Archivio verificato.");
+    }
+
+    private int TournamentPageCount => Math.Max(1, (int)Math.Ceiling(tournaments.Count / (double)TournamentPageSize));
+
+    private void NotifyTournamentPagination()
+    {
+        Notify(nameof(TournamentPageItems));
+        Notify(nameof(TournamentPaginationRangeLabel));
+        Notify(nameof(TournamentPageLabel));
+        Notify(nameof(CanGoToPreviousTournamentPage));
+        Notify(nameof(CanGoToNextTournamentPage));
     }
 
     private SwissTournaments GetService() =>
@@ -244,6 +294,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         matches = value?.Matches.Select(m => new MatchRow(m)).ToArray() ?? [];
         SelectedMatch = matches.FirstOrDefault(m => m.Match.Id == selectedId);
         Notify(nameof(Matches));
+        Notify(nameof(Current));
         Notify(nameof(RoundLabel));
         Notify(nameof(StandingsLabel));
         Notify(nameof(Standings));

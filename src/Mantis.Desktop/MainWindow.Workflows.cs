@@ -8,7 +8,7 @@ namespace Mantis.Desktop;
 public partial class MainWindow
 {
     private async void NewArchive(object sender, RoutedEventArgs e) => await model.NewArchiveAsync();
-    private void OpenTimer(object sender, RoutedEventArgs e) => new TimerWindow { Owner = this }.Show();
+    private void OpenTimer(object sender, RoutedEventArgs e) => ShowTimerPage();
     private void OpenRating(object sender, RoutedEventArgs e) => new RatingWindow(RatingRemote.Client) { Owner = this }.Show();
 
     private async void OpenPlayers(object sender, RoutedEventArgs e) => await ShowPlayersAsync(false);
@@ -51,8 +51,7 @@ public partial class MainWindow
                 dialog.Value("mode") == "Automatico", RatingTier: dialog.Value("tier"), Location: dialog.Value("location"),
                 Organizer: dialog.Value("organizer"), Referees: dialog.Value("referees")));
             await model.ReloadArchiveAsync();
-            ShowPage(TournamentPage);
-            TournamentList.SelectedItem = model.Tournaments.SingleOrDefault(t => t.Id == created.Id);
+            await NavigateToTournamentAsync(created);
         }
         catch (Exception error) when (TournamentWindow.IsOperationError(error))
         {

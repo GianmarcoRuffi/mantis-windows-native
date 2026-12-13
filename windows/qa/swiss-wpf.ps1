@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Native,
-    [Parameter(Mandatory = $true)][string]$Fixture
+    [Parameter(Mandatory = $true)][string]$Fixture,
+    [int]$ExpectedTournamentCount = 1
 )
 # Run only in a dedicated Windows test profile. The selection file and all
 # files created below are restored/removed when the test ends.
@@ -39,6 +40,10 @@ function Find-Id($root, $id) {
 function Find-Name($root, $name) {
     Find-Element $root ([Windows.Automation.AutomationElement]::NameProperty) $name
 }
+function Find-MatchResult($window, $result) {
+    $grid = Find-Id $window 'MatchesGrid'
+    if ($grid) { Find-Name $grid $result }
+}
 function Open-Native {
     $script:process = Start-Process -FilePath $Native -PassThru
     Wait-Until 'finestra operativa e fixture caricata' {
@@ -58,13 +63,31 @@ function Select-Fixture($window) {
         $list = Find-Id $window 'TournamentList'
         if ($list -and $list.Current.IsEnabled) { Find-Name $list 'Swiss sintetico' }
     })
-    [Windows.Forms.SendKeys]::SendWait('%i')
-    $focused = [Windows.Automation.AutomationElement]::FocusedElement
-    $walker = [Windows.Automation.TreeWalker]::ControlViewWalker
-    while ($focused -and $focused.Current.AutomationId -ne 'TournamentList') { $focused = $walker.GetParent($focused) }
-    if (!$focused) { throw 'La scorciatoia Alt+I non porta alla lista tornei.' }
-    [Windows.Forms.SendKeys]::SendWait('{DOWN}')
-    [void] (Wait-Until 'incontri del turno' { Find-Name (Find-Id $window 'MatchesGrid') 'Test Delta' })
+    if (!(Find-Name (Find-Id $window 'TournamentList') 'SWISS - CONSTRUCTED')) {
+        throw 'Tipo e formato del torneo non presenti nella lista.'
+    }
+    $list = Find-Id $window 'TournamentList'
+    $badge = Find-Id $list 'TournamentStatusBadge'
+    if (!$badge) {
+        $elements = $list.FindAll(
+            [Windows.Automation.TreeScope]::Descendants,
+            [Windows.Automation.Condition]::TrueCondition
+        )
+        foreach ($element in $elements) {
+            $current = $element.Current
+            if ($current.AutomationId -or $current.Name) {
+                Write-Output "$($current.ControlType.ProgrammaticName) id='$($current.AutomationId)' name='$($current.Name)' height=$($current.BoundingRectangle.Height)"
+            }
+        }
+        throw 'Badge stato torneo non disponibile in UI Automation.'
+    }
+    if ($badge.Current.BoundingRectangle.Height -ge 32) {
+        throw 'Il badge stato torneo supera l’altezza compatta prevista.'
+    }
+    $manage = Find-Name (Find-Id $window 'TournamentList') 'Gestisci torneo'
+    if (!$manage -or !$manage.Current.IsEnabled) { throw 'Azione Gestisci non disponibile nella lista tornei.' }
+    $manage.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    [void] (Wait-Until 'incontri del turno' { Find-MatchResult $window 'Test Delta' })
 }
 function Stop-Native {
     if ($script:process -and !$script:process.HasExited) {
@@ -82,10 +105,14 @@ try {
     (Get-Item -LiteralPath $database).IsReadOnly = $false
     [IO.File]::WriteAllText($selection, $filename)
     $window = Open-Native
+    if ($window.Current.Name -ne 'Mantis 2.0') {
+        throw "Titolo della finestra non conforme: $($window.Current.Name)"
+    }
     [void] (Wait-Until 'conteggi della dashboard' {
         $players = Find-Id $window 'DashboardPlayersCount'
         $tournaments = Find-Id $window 'DashboardTournamentsCount'
-        if ($players -and $tournaments -and $players.Current.Name -eq '4' -and $tournaments.Current.Name -eq '1') { $true }
+        if ($players -and $tournaments -and $players.Current.Name -eq '4' -and
+            $tournaments.Current.Name -eq $ExpectedTournamentCount.ToString()) { $true }
     })
     $transform = $window.GetCurrentPattern([Windows.Automation.TransformPattern]::Pattern)
     $transform.Resize(780, 590)
@@ -96,6 +123,8 @@ try {
         $navBounds.Top -lt $bounds.Top -or $navBounds.Bottom -gt $bounds.Bottom) {
         throw 'Navigazione fuori dalla finestra alla dimensione minima.'
     }
+    $window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState(
+        [Windows.Automation.WindowVisualState]::Maximized)
     $playersButton.SetFocus()
     [Windows.Forms.SendKeys]::SendWait(' ')
     $playersWindow = Wait-Until 'apertura anagrafica' {
@@ -150,7 +179,60 @@ try {
     Select-Fixture $window
     [void] (Wait-Until 'classifica dopo riapertura' { Find-Name (Find-Id $window 'StandingsGrid') 'Test Delta' })
     Stop-Native
-    Write-Output 'PASS: dashboard, anagrafica, dimensione minima, risultato Swiss e riapertura.'
+
+    $window = Open-Native
+    Select-Fixture $window
+    $timerNavigation = Find-Id $window 'NavTimer'
+    if (!$timerNavigation) { throw 'Navigazione timer non trovata.' }
+    $timerNavigation.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $timerPage = Wait-Until 'pagina timer integrata' {
+        $time = Find-Id $window 'TimerRemaining'
+        if ($time -and !$time.Current.IsOffscreen) { $window }
+    }
+    $remaining = Wait-Until 'conto alla rovescia ampio' {
+        $control = Find-Id $timerPage 'TimerRemaining'
+        if ($control -and $control.Current.BoundingRectangle.Height -ge 180) { $control }
+    }
+    $windowBounds = $window.Current.BoundingRectangle
+    if ($windowBounds.Width -lt 1000 -or $windowBounds.Height -lt 650) {
+        throw 'La pagina timer non usa lo spazio disponibile della finestra.'
+    }
+    $tournamentName = Find-Id $timerPage 'TimerTournamentName'
+    if (!$tournamentName -or $tournamentName.Current.Name -ne 'Swiss sintetico') {
+        throw 'Il timer non mostra il torneo selezionato.'
+    }
+    $start = Find-Id $timerPage 'TimerStartButton'
+    $back = Find-Id $timerPage 'TimerReturnButton'
+    if (!$start -or !$back -or $back.Current.Name -ne 'Torna al torneo') {
+        throw 'Avvio timer o ritorno al torneo mancante.'
+    }
+    $start.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    [void] (Wait-Until 'timer in corso' {
+        $state = Find-Id $timerPage 'TimerStateLabel'
+        if ($state -and $state.Current.Name -eq 'Timer in corso') { $state }
+    })
+    $beforeReturn = $remaining.Current.Name
+    $back.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    [void] (Wait-Until 'ritorno alla console torneo' {
+        $matches = Find-Id $window 'MatchesGrid'
+        if ($matches -and !$matches.Current.IsOffscreen) { $matches }
+    })
+    $timerNavigation.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $timerPage = Wait-Until 'riapertura timer persistente' {
+        $time = Find-Id $window 'TimerRemaining'
+        if ($time -and !$time.Current.IsOffscreen) { $window }
+    }
+    [void] (Wait-Until 'timer continua dopo il ritorno' {
+        $state = Find-Id $timerPage 'TimerStateLabel'
+        $time = Find-Id $timerPage 'TimerRemaining'
+        if ($state -and $state.Current.Name -eq 'Timer in corso' -and
+            $time -and $time.Current.Name -ne $beforeReturn) { $time }
+    })
+    $stop = Find-Id $timerPage 'TimerStopButton'
+    if (!$stop -or !$stop.Current.IsEnabled) { throw 'Arresto timer non disponibile.' }
+    $stop.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Stop-Native
+    Write-Output 'PASS: dashboard, anagrafica, risultato Swiss, timer a pagina intera e continuità.'
 } catch {
     Write-Host $_.ScriptStackTrace
     throw

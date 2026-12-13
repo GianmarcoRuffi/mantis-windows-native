@@ -3,9 +3,11 @@ using Microsoft.Data.Sqlite;
 namespace Mantis.Core;
 
 public sealed record TournamentSummary(string Id, string Name, string Progress, int CurrentRound, int RoundCount,
-    string Type, string RoundCountMode, bool SwissFinalized)
+    string Type, string Format, string RoundCountMode, bool SwissFinalized)
 {
     public bool IsSwiss => Type == "SWISS";
+    public string TypeLabel => $"{Type} - {Format}";
+    public string RoundLabel => $"{CurrentRound} / {RoundCount}";
 }
 
 public sealed record SwissMatch(string Id, int RoundNumber, int? TableNumber, string? Player1Id, string? Player2Id,
@@ -26,7 +28,7 @@ public sealed partial class SwissTournaments(string archivePath)
     {
         using var db = Archive.Open(archivePath, SqliteOpenMode.ReadOnly);
         return db.Read("""
-            SELECT id, name, progress, currentRound, roundCount, type, roundCountMode, swissFinalized FROM Tournament
+            SELECT id, name, progress, currentRound, roundCount, type, format, roundCountMode, swissFinalized FROM Tournament
             ORDER BY CASE typeof(date) WHEN 'integer' THEN date ELSE unixepoch(date) * 1000 END DESC, id
             """, ReadSummary);
     }
@@ -81,7 +83,7 @@ public sealed partial class SwissTournaments(string archivePath)
 
     private static TournamentSummary ReadSummary(SqliteDataReader row) =>
         new(row.GetString(0), row.GetString(1), row.GetString(2), row.GetInt32(3), row.GetInt32(4),
-            row.GetString(5), row.GetString(6), row.GetBoolean(7));
+            row.GetString(5), row.GetString(6), row.GetString(7), row.GetBoolean(8));
 
     private static SwissRound Load(SqliteConnection db, SqliteTransaction tx, string tournamentId, int? viewRound = null)
     {
@@ -121,7 +123,7 @@ public sealed partial class SwissTournaments(string archivePath)
 
     private static TournamentSummary GetTournament(SqliteConnection db, SqliteTransaction tx, string tournamentId) =>
         db.Read("""
-            SELECT id, name, progress, currentRound, roundCount, type, roundCountMode, swissFinalized
+            SELECT id, name, progress, currentRound, roundCount, type, format, roundCountMode, swissFinalized
             FROM Tournament WHERE id = $id
             """, ReadSummary, tx, ("$id", tournamentId)).SingleOrDefault()
                 ?? throw new InvalidOperationException("Torneo non trovato.");

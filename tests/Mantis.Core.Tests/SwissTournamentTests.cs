@@ -9,6 +9,66 @@ public sealed class SwissTournamentTests : IDisposable
     private readonly string path = Directory.CreateTempSubdirectory("mantis-swiss-").FullName;
 
     [Fact]
+    public void TournamentListSummaryIncludesStoredFormat()
+    {
+        string native = MakeTournament();
+        Query(native, "UPDATE Tournament SET format = 'SEALED'");
+
+        var tournament = Assert.Single(new SwissTournaments(native).List());
+        var format = typeof(TournamentSummary).GetProperty("Format");
+
+        Assert.NotNull(format);
+        Assert.Equal("SEALED", format!.GetValue(tournament));
+        Assert.Equal("SWISS - SEALED", tournament.TypeLabel);
+        Assert.Equal("1 / 4", tournament.RoundLabel);
+    }
+
+    [Fact]
+    public void DeleteTournamentRemovesHistoryAndKeepsPlayers()
+    {
+        string native = MakeTournament();
+        Query(native, """
+            INSERT INTO Standing (id, playerId, tournamentId, roundNumber, matchPoints, tiebreaker1,
+                tiebreaker2, tiebreaker3, gamesLost, rank)
+            VALUES ('standing', 'a', 'event', 1, 1, 0, 0, 0, 0, 1);
+            INSERT INTO TournamentSnapshot (id, tournamentId, reason, roundNumber, data)
+            VALUES ('snapshot', 'event', 'BEFORE_ROUND_START', 1, '{}');
+            INSERT INTO PlayoffSeed (id, tournamentId, playerId, seed) VALUES ('seed', 'event', 'a', 1);
+            INSERT INTO PlayoffMatch (id, tournamentId, stage, tableNumber, player1Id, player2Id)
+            VALUES ('playoff', 'event', 1, 1, 'a', 'b');
+            """);
+
+        new SwissTournaments(native).Delete("event");
+
+        Assert.Empty(new SwissTournaments(native).List());
+        Assert.Equal(0L, Query(native, "SELECT count(*) FROM Enrollment WHERE tournamentId = 'event'"));
+        Assert.Equal(0L, Query(native, "SELECT count(*) FROM Match WHERE tournamentId = 'event'"));
+        Assert.Equal(0L, Query(native, "SELECT count(*) FROM Standing WHERE tournamentId = 'event'"));
+        Assert.Equal(0L, Query(native, "SELECT count(*) FROM TournamentSnapshot WHERE tournamentId = 'event'"));
+        Assert.Equal(0L, Query(native, "SELECT count(*) FROM TournamentRoundRecovery WHERE tournamentId = 'event'"));
+        Assert.Equal(0L, Query(native, "SELECT count(*) FROM PlayoffSeed WHERE tournamentId = 'event'"));
+        Assert.Equal(0L, Query(native, "SELECT count(*) FROM PlayoffMatch WHERE tournamentId = 'event'"));
+        Assert.Equal(4L, Query(native, "SELECT count(*) FROM Player"));
+    }
+
+    [Theory]
+    [InlineData("published")]
+    [InlineData("pending")]
+    public void DeleteTournamentRejectsPublishedOrPendingRating(string ratingState)
+    {
+        string native = MakeTournament();
+        Query(native, ratingState == "published"
+            ? "UPDATE Tournament SET ratingRevision = 1 WHERE id = 'event'"
+            : "UPDATE Tournament SET ratingPending = '{}' WHERE id = 'event'");
+
+        Assert.Throws<InvalidOperationException>(() => new SwissTournaments(native).Delete("event"));
+
+        Assert.Single(new SwissTournaments(native).List());
+        Assert.Equal(4L, Query(native, "SELECT count(*) FROM Enrollment WHERE tournamentId = 'event'"));
+        Assert.Equal(2L, Query(native, "SELECT count(*) FROM Match WHERE tournamentId = 'event'"));
+    }
+
+    [Fact]
     public void LastResultPersistsStandingAndLegacyCheckpoint()
     {
         string? reference = Environment.GetEnvironmentVariable("MANTIS_REFERENCE_DATABASE");

@@ -18,15 +18,21 @@ archivio sintetico con quattro giocatori e un torneo. Il riferimento è Mantis
   sono ora `Test Alfa` e `Test Delta`, nello stesso ordine del riferimento.
   [La prima cattura nativa](torneo-native.png) precede questa correzione e
   resta conservata come confronto storico.
-- Lista tornei: [2.0.6](tornei-lista-206.png) e [nativa](tornei-lista-nativa.png).
-  La 2.0.6 usa una pagina web con tabella, stato, round e azioni in riga; la
-  nativa espone la selezione a lato e carica incontri/classifica solo dopo
-  la selezione.
-- Timer in corso: [2.0.6](timer-206.png) e [nativa](timer-nativa.png).
-  La 2.0.6 sostituisce la pagina del torneo con un conto alla rovescia a
-  schermo ampio e un ritorno al torneo. La nativa mantiene la console aperta
-  e usa un dialogo compatto; il suo timer è condiviso fra finestre e continua
-  dopo la chiusura del dialogo.
+- Lista tornei: [2.0.6](tornei-lista-206.png) e [nativa](tornei-lista-nativa-tabella.png),
+  entrambe massimizzate a 1280 × 800 con la fixture sintetica. La nativa ora
+  presenta le colonne nome, tipo, stato, round e azioni; il badge `ACTIVE` è
+  compatto. Restano differenze WPF di tipografia e spaziatura. Una prova UI
+  successiva con 26 tornei sintetici ha verificato paginazione da 25 voci,
+  **Gestisci**, **Elimina**, annullamento della conferma e rimozione della
+  voce sintetica; la schermata nativa qui sopra precede gli ultimi controlli,
+  quindi non ne documenta ancora l'aspetto visivo. `tornei-lista-nativa.png`
+  è una cattura storica della console torneo, non della lista corrente.
+- Timer in corso: [2.0.6](timer-206.png) e [nativa integrata](timer-nativa-integrata.png).
+  Entrambe mostrano un conto alla rovescia ampio e un ritorno al torneo. La
+  nativa ora sostituisce la console con una pagina timer integrata; durata e
+  comandi sono disposti sotto il conto. La UI Automation verifica avvio,
+  continuità dopo il ritorno e riapertura. `timer-nativa.png` resta la
+  schermata storica del dialogo precedente.
 - Classifica generale offline: [2.0.6](classifica-generale-206-offline.png)
   e [nativa](classifica-generale-nativa-offline.png). A parità di rete
   disabilitata, il riferimento mostra la pagina offline di Edge

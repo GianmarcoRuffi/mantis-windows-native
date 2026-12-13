@@ -48,6 +48,26 @@ public sealed partial class SwissTournaments
         });
     }
 
+    public void Delete(string id) => Write((db, tx) =>
+    {
+        _ = GetTournament(db, tx, id);
+        bool protectedRating = db.Read("""
+            SELECT ratingRevision > 0 OR ratingPending IS NOT NULL
+            FROM Tournament WHERE id = $id
+            """, row => row.GetBoolean(0), tx, ("$id", id)).Single();
+        if (protectedRating)
+            throw new InvalidOperationException("Torneo pubblicato, eliminazione bloccata.");
+
+        db.Execute("""
+            DELETE FROM TournamentSnapshot WHERE tournamentId = $id;
+            DELETE FROM Standing WHERE tournamentId = $id;
+            DELETE FROM Match WHERE tournamentId = $id;
+            DELETE FROM Enrollment WHERE tournamentId = $id;
+            DELETE FROM Tournament WHERE id = $id;
+            """, tx, ("$id", id));
+        return true;
+    });
+
     public TournamentDetails Details(string tournamentId)
     {
         using var db = Archive.Open(archivePath, SqliteOpenMode.ReadOnly);
